@@ -2,7 +2,10 @@ package it.pagopa.posgw.debtposition.handler.controllers
 
 import it.gov.pagopa.noticenumber.exception.AppErrorCodeMessageEnum
 import it.gov.pagopa.noticenumber.exception.AppException
+import it.pagopa.generated.posgw.debtposition.handler.api.DebtPositionsApi
 import it.pagopa.generated.posgw.debtposition.handler.model.*
+import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
+import it.pagopa.posgw.debtposition.handler.client.GpdClient
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
 import it.pagopa.posgw.debtposition.handler.exceptionhandler.ExceptionHandler
 import it.pagopa.posgw.debtposition.handler.services.DebtPositionsService
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.*
 import org.mockito.BDDMockito.given
+import org.mockito.Mockito
 import org.mockito.Mockito.*
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -30,6 +34,8 @@ class DebtPositionsControllerTest {
 
     private val orgFiscalCode = "12345678901"
     private val correlationId: UUID = UUID.randomUUID()
+
+    private inline fun <reified T> any(): T = Mockito.any<T>()
 
     @BeforeEach
     fun setUp() {
@@ -401,5 +407,73 @@ class DebtPositionsControllerTest {
         }
 
         verify(serviceMock, never()).createDebtPosition(anyString(), anyRequest(), any(), any())
+    }
+
+    @Test
+    fun `POST invalidateDebtPosition returns 204 when passed correct path parameters`() = runTest {
+        val correlationId = UUID.randomUUID()
+        val iupd = "IUPD-2024-XYZ-001"
+        val orgFiscalCode = "43212938433"
+
+        `when`(serviceMock.invalidateDebtPosition(any(), any(), any()))
+            .thenReturn(Mono.just(PaymentPositionModelV3Dto()))
+
+        webTestClient
+            .post()
+            .uri(DebtPositionsApi.PATH_INVALIDATE_DEBT_POSITION, orgFiscalCode, iupd)
+            .contentType(MediaType.APPLICATION_JSON)
+            .header("x-correlation-id", correlationId.toString())
+            .exchange()
+            .expectStatus()
+            .isEqualTo(HttpStatus.NO_CONTENT)
+    }
+
+    @Test
+    fun `POST invalidateDebtPosition returns the GPD error status and problem json when throwing GpdClientException`() {
+        val iupd = "IUPD-2024-XYZ-001"
+        val exc1 =
+            GpdClientException(
+                "Mocked not found",
+                HttpStatus.NOT_FOUND,
+                GpdClient.Companion.Operation.INVALIDATE_DEBT_POSITION.toString(),
+                orgFiscalCode)
+        val exc2 =
+            GpdClientException(
+                "Mocked bad request",
+                HttpStatus.BAD_REQUEST,
+                GpdClient.Companion.Operation.INVALIDATE_DEBT_POSITION.toString(),
+                orgFiscalCode)
+        val exc3 =
+            GpdClientException(
+                "Mocked internal server error",
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                GpdClient.Companion.Operation.INVALIDATE_DEBT_POSITION.toString(),
+                orgFiscalCode)
+
+        `when`(serviceMock.invalidateDebtPosition(any(), any(), any()))
+            .thenThrow(exc1)
+            .thenThrow(exc2)
+            .thenThrow(exc3)
+
+        val client =
+            webTestClient
+                .post()
+                .uri(DebtPositionsApi.PATH_INVALIDATE_DEBT_POSITION, orgFiscalCode, iupd)
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("x-correlation-id", correlationId.toString())
+
+        listOf(exc1, exc2, exc3).forEach {
+            client
+                .exchange()
+                .expectStatus()
+                .isEqualTo(it.httpStatusCode)
+                .expectBody()
+                .jsonPath("$.title")
+                .isEqualTo("GPD Invocation exception")
+                .jsonPath("$.detail")
+                .isEqualTo(it.description)
+                .jsonPath("$.status")
+                .isEqualTo(it.httpStatusCode.value())
+        }
     }
 }
