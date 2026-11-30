@@ -179,7 +179,7 @@ tasks.register<org.openapitools.generator.gradle.plugin.tasks.GenerateTask>(
   configOptions.set(
     mapOf(
       "annotationLibrary" to "swagger2",
-      "openApiNullable" to "true",
+      "openApiNullable" to "false",
       "interfaceOnly" to "true",
       "hideGenerationTimestamp" to "true",
       "skipDefaultInterface" to "true",

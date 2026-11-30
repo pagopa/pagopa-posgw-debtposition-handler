@@ -2,30 +2,21 @@ package it.pagopa.posgw.debtposition.handler.controllers
 
 import it.gov.pagopa.noticenumber.exception.AppErrorCodeMessageEnum
 import it.gov.pagopa.noticenumber.exception.AppException
-import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionRequestDto
-import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionResponseDto
-import it.pagopa.generated.posgw.debtposition.handler.model.DebtorDto
-import it.pagopa.generated.posgw.debtposition.handler.model.InstallmentDetailDto
-import it.pagopa.generated.posgw.debtposition.handler.model.PaymentOptionDto
-import it.pagopa.generated.posgw.debtposition.handler.model.TransferItemDto
+import it.pagopa.generated.posgw.debtposition.handler.model.*
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
 import it.pagopa.posgw.debtposition.handler.exceptionhandler.ExceptionHandler
 import it.pagopa.posgw.debtposition.handler.services.DebtPositionsService
 import java.time.OffsetDateTime
-import java.util.UUID
+import java.util.*
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyString
-import org.mockito.ArgumentMatchers.eq
+import org.mockito.ArgumentMatchers.*
 import org.mockito.BDDMockito.given
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.never
-import org.mockito.Mockito.verify
+import org.mockito.Mockito.*
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.web.reactive.server.WebTestClient
@@ -47,7 +38,7 @@ class DebtPositionsControllerTest {
             WebTestClient.bindToController(controller).controllerAdvice(ExceptionHandler()).build()
     }
 
-    private fun buildSampleDebtPositionRequestDto(): DebtPositionRequestDto {
+    private fun buildSampleDebtPositionRequestDtoWithoutIuv(): DebtPositionRequestDto {
         val transferItem =
             TransferItemDto(
                 amount = 1000L,
@@ -62,8 +53,38 @@ class DebtPositionsControllerTest {
         val installment =
             InstallmentDetailDto(
                 transferList = listOf(transferItem),
-                iuv = "02000100000012345",
                 description = "Test Payment Description",
+                navGenerationMode = InstallmentDetailDto.NavGenerationMode.TO_CREATE,
+                navGenerationDetails = null,
+                dueDate = OffsetDateTime.now())
+
+        return DebtPositionRequestDto(
+            companyName = "Comune di Fantasia",
+            iupd = "IUPD-2024-XYZ-001",
+            officeName = "Ufficio Anagrafe",
+            switchToExpired = false,
+            debtor = debtor,
+            paymentOption = PaymentOptionDto(installment = installment))
+    }
+
+    private fun buildSampleDebtPositionRequestDtoWithIuv(): DebtPositionRequestDto {
+        val transferItem =
+            TransferItemDto(
+                amount = 1000L,
+                remittanceInformation = "/RFB/02000100000012345/CNR/ROSMRI87A04H501K/TXT/Causale",
+                iban = "IT0000000000000000000000000",
+                category = "9/0101100SP/")
+
+        val debtor =
+            DebtorDto(
+                type = DebtorDto.Type.F, fiscalCode = "ROSMRI87A04H501K", fullName = "Mario Rossi")
+
+        val installment =
+            InstallmentDetailDto(
+                transferList = listOf(transferItem),
+                description = "Test Payment Description",
+                navGenerationMode = InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV,
+                navGenerationDetails = NavWithProvidedIuvDto(iuv = "02000100000012345"),
                 dueDate = OffsetDateTime.now())
 
         return DebtPositionRequestDto(
@@ -86,7 +107,7 @@ class DebtPositionsControllerTest {
     // Mockito matchers return null, which Kotlin rejects for non-null parameters
     private fun anyRequest(): DebtPositionRequestDto {
         any(DebtPositionRequestDto::class.java)
-        return buildSampleDebtPositionRequestDto()
+        return buildSampleDebtPositionRequestDtoWithoutIuv()
     }
 
     private fun eqNonNull(value: String): String {
@@ -94,14 +115,16 @@ class DebtPositionsControllerTest {
         return value
     }
 
-    private fun serviceReturns(result: Mono<DebtPositionResponseDto>) {
+    private fun serviceReturns(
+        result: Mono<DebtPositionResponseDto>,
+    ) {
         given(serviceMock.createDebtPosition(anyString(), anyRequest(), any(), any()))
             .willReturn(result)
     }
 
     private fun postCreate(
         correlationHeader: String? = correlationId.toString(),
-        body: Any = buildSampleDebtPositionRequestDto()
+        body: Any,
     ): WebTestClient.ResponseSpec {
         val request = webTestClient.post().uri("/debt-positions/{orgFiscalCode}", orgFiscalCode)
         if (correlationHeader != null) request.header("x-correlation-id", correlationHeader)
@@ -109,16 +132,26 @@ class DebtPositionsControllerTest {
     }
 
     @Test
-    fun `createDebtPosition direct call returns 200 with the service response`() = runTest {
-        serviceReturns(Mono.just(expectedResponse))
+    fun `createDebtPosition direct call returns 200 with the service response with provided IUV`() =
+        runTest {
+            val body = buildSampleDebtPositionRequestDtoWithIuv()
+            serviceReturns(Mono.just(expectedResponse))
+            val response = controller.createDebtPosition(correlationId, orgFiscalCode, body, true)
 
-        val response =
-            controller.createDebtPosition(
-                correlationId, orgFiscalCode, buildSampleDebtPositionRequestDto(), true)
+            assertEquals(HttpStatus.OK, response.statusCode)
+            assertEquals(expectedResponse, response.body)
+        }
 
-        assertEquals(HttpStatus.OK, response.statusCode)
-        assertEquals(expectedResponse, response.body)
-    }
+    @Test
+    fun `createDebtPosition direct call returns 200 with the service response without provided IUV`() =
+        runTest {
+            val body = buildSampleDebtPositionRequestDtoWithoutIuv()
+            serviceReturns(Mono.just(expectedResponse))
+            val response = controller.createDebtPosition(correlationId, orgFiscalCode, body, true)
+
+            assertEquals(HttpStatus.OK, response.statusCode)
+            assertEquals(expectedResponse, response.body)
+        }
 
     @Test
     fun `createDebtPosition direct call propagates the service error`() = runTest {
@@ -133,16 +166,19 @@ class DebtPositionsControllerTest {
         val thrown =
             assertThrows<GpdClientException> {
                 controller.createDebtPosition(
-                    correlationId, orgFiscalCode, buildSampleDebtPositionRequestDto(), true)
+                    correlationId,
+                    orgFiscalCode,
+                    buildSampleDebtPositionRequestDtoWithoutIuv(),
+                    true)
             }
         assertEquals(error, thrown)
     }
 
     @Test
-    fun `POST createDebtPosition returns 200 and the debt position data`() {
+    fun `POST createDebtPosition returns 200 and the debt position data with provided IUV`() {
         serviceReturns(Mono.just(expectedResponse))
 
-        postCreate()
+        postCreate(body = buildSampleDebtPositionRequestDtoWithIuv())
             .expectStatus()
             .isOk
             .expectBody()
@@ -159,16 +195,55 @@ class DebtPositionsControllerTest {
     }
 
     @Test
-    fun `POST createDebtPosition calls the service with path, correlation id and publication`() {
+    fun `POST createDebtPosition returns 200 and the debt position data without provided IUV`() {
+        val body = buildSampleDebtPositionRequestDtoWithoutIuv()
         serviceReturns(Mono.just(expectedResponse))
 
-        postCreate().expectStatus().isOk
+        postCreate(body = body)
+            .expectStatus()
+            .isOk
+            .expectBody()
+            .jsonPath("$.creditorInstitutionFiscalCode")
+            .isEqualTo(orgFiscalCode)
+            .jsonPath("$.noticeNumber")
+            .isEqualTo("302000100000012345")
+            .jsonPath("$.iuv")
+            .isEqualTo("02000100000012345")
+            .jsonPath("$.iupd")
+            .isEqualTo("IUPD-2024-XYZ-001")
+            .jsonPath("$.status")
+            .isEqualTo("VALID")
+    }
+
+    @Test
+    fun `POST createDebtPosition calls the service with path, correlation id and publication with provided IUV`() {
+        val body = buildSampleDebtPositionRequestDtoWithIuv()
+        serviceReturns(Mono.just(expectedResponse))
+
+        postCreate(body = body).expectStatus().isOk
 
         val requestCaptor = ArgumentCaptor.forClass(DebtPositionRequestDto::class.java)
         verify(serviceMock)
             .createDebtPosition(
                 eqNonNull(orgFiscalCode),
-                requestCaptor.capture() ?: buildSampleDebtPositionRequestDto(),
+                requestCaptor.capture() ?: body,
+                eq(true),
+                eq(correlationId.toString()))
+        assertEquals("IUPD-2024-XYZ-001", requestCaptor.value.iupd)
+    }
+
+    @Test
+    fun `POST createDebtPosition calls the service with path, correlation id and publication without provided IUV`() {
+        val body = buildSampleDebtPositionRequestDtoWithoutIuv()
+        serviceReturns(Mono.just(expectedResponse))
+
+        postCreate(body = body).expectStatus().isOk
+
+        val requestCaptor = ArgumentCaptor.forClass(DebtPositionRequestDto::class.java)
+        verify(serviceMock)
+            .createDebtPosition(
+                eqNonNull(orgFiscalCode),
+                requestCaptor.capture() ?: body,
                 eq(true),
                 eq(correlationId.toString()))
         assertEquals("IUPD-2024-XYZ-001", requestCaptor.value.iupd)
@@ -184,7 +259,7 @@ class DebtPositionsControllerTest {
                     operation = "CREATE_DEBT_POSITION",
                     organizationFiscalCode = orgFiscalCode)))
 
-        postCreate()
+        postCreate(body = buildSampleDebtPositionRequestDtoWithoutIuv())
             .expectStatus()
             .isEqualTo(HttpStatus.CONFLICT)
             .expectBody()
@@ -198,12 +273,13 @@ class DebtPositionsControllerTest {
 
     @Test
     fun `POST createDebtPosition returns 503 when the notice number cannot be generated`() {
+        val body = buildSampleDebtPositionRequestDtoWithoutIuv()
         serviceReturns(
             Mono.error(
                 AppException(
                     AppErrorCodeMessageEnum.GENERATION_MAX_RETRIES_REACHED, 3, orgFiscalCode)))
 
-        postCreate()
+        postCreate(body = body)
             .expectStatus()
             .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE)
             .expectBody()
@@ -213,9 +289,10 @@ class DebtPositionsControllerTest {
 
     @Test
     fun `POST createDebtPosition returns 500 on unexpected errors`() {
-        serviceReturns(Mono.error(IllegalStateException("boom")))
+        val body = buildSampleDebtPositionRequestDtoWithoutIuv()
 
-        postCreate()
+        serviceReturns(Mono.error(IllegalStateException("boom")))
+        postCreate(body = body)
             .expectStatus()
             .is5xxServerError
             .expectBody()
@@ -225,14 +302,19 @@ class DebtPositionsControllerTest {
 
     @Test
     fun `POST createDebtPosition returns 400 when the correlation id header is missing`() {
-        postCreate(correlationHeader = null).expectStatus().isBadRequest
+        val body = buildSampleDebtPositionRequestDtoWithoutIuv()
+        postCreate(correlationHeader = null, body = body).expectStatus().isBadRequest
 
         verify(serviceMock, never()).createDebtPosition(anyString(), anyRequest(), any(), any())
     }
 
     @Test
     fun `POST createDebtPosition returns 400 when the correlation id is not a UUID`() {
-        postCreate(correlationHeader = "not-a-uuid").expectStatus().isBadRequest
+        postCreate(
+                correlationHeader = "not-a-uuid",
+                body = buildSampleDebtPositionRequestDtoWithoutIuv())
+            .expectStatus()
+            .isBadRequest
     }
 
     @Test

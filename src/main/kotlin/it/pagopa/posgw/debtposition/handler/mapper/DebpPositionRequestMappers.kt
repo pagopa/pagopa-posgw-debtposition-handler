@@ -47,14 +47,7 @@ private fun InstallmentDetailDto.toGpdInstallment(
     val totalAmount = this.transferList.sumOf { it.amount }
 
     return InstallmentModelDto()
-        .iuv(
-            this.navGenerationDetails.let {
-                if (it.isPresent) {
-                    it.get().iuv
-                } else {
-                    nav.substring(1)
-                }
-            })
+        .iuv(this.navGenerationDetails?.iuv ?: nav.substring(1))
         .nav(nav)
         .amount(totalAmount)
         .description(this.description)
