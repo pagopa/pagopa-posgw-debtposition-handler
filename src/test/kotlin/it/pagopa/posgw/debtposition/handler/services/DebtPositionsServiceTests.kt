@@ -9,7 +9,6 @@ import it.pagopa.generated.posgw.debtposition.handler.model.*
 import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
-import it.pagopa.posgw.debtposition.handler.exception.RestApiException
 import java.time.OffsetDateTime
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -45,10 +44,10 @@ class DebtPositionsServiceTests {
 
     private fun request(
         navGenerationMode: InstallmentDetailDto.NavGenerationMode,
-        navGenerationDetails: NavWithProvidedIuvDto? =
+        navGenerationDetails: InstallmentDetailNavGenerationDetailsDto =
             if (navGenerationMode == InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV)
-                NavWithProvidedIuvDto(iuv = "02000100000012345")
-            else null
+                NavWithProvidedIuvDto(type = navGenerationMode.value, iuv = "02000100000012345")
+            else NavWithoutProvidedIuvDto(type = navGenerationMode.value)
     ) =
         DebtPositionRequestDto(
             companyName = "Comune di Fantasia",
@@ -200,44 +199,6 @@ class DebtPositionsServiceTests {
                     requestId))
             .expectNextMatches { it.status == null && it.noticeNumber == "302000100000012345" }
             .verifyComplete()
-    }
-
-    @Test
-    fun `Should reject TO_CREATE_PROVIDED_IUV without navGenerationDetails`() {
-        StepVerifier.create(
-                service.createDebtPosition(
-                    organizationFiscalCode,
-                    request(
-                        InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV,
-                        navGenerationDetails = null),
-                    true,
-                    requestId))
-            .expectErrorMatches {
-                it is RestApiException && it.httpStatusCode == HttpStatus.BAD_REQUEST
-            }
-            .verify()
-
-        verifyNoInteractions(noticeNumberGeneratorService)
-        verify(gpdClient, never()).createDebtPosition(anyString(), anyPosition(), any(), any())
-    }
-
-    @Test
-    fun `Should reject TO_CREATE with navGenerationDetails`() {
-        StepVerifier.create(
-                service.createDebtPosition(
-                    organizationFiscalCode,
-                    request(
-                        InstallmentDetailDto.NavGenerationMode.TO_CREATE,
-                        navGenerationDetails = NavWithProvidedIuvDto(iuv = "02000100000012345")),
-                    true,
-                    requestId))
-            .expectErrorMatches {
-                it is RestApiException && it.httpStatusCode == HttpStatus.BAD_REQUEST
-            }
-            .verify()
-
-        verifyNoInteractions(noticeNumberGeneratorService)
-        verify(gpdClient, never()).createDebtPosition(anyString(), anyPosition(), any(), any())
     }
 
     @Test

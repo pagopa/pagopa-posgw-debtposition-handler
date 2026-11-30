@@ -4,13 +4,12 @@ import it.gov.pagopa.noticenumber.config.NoticeNumberProperties
 import it.gov.pagopa.noticenumber.service.NoticeNumberGeneratorService
 import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionRequestDto
 import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionResponseDto
-import it.pagopa.generated.posgw.debtposition.handler.model.InstallmentDetailDto
+import it.pagopa.generated.posgw.debtposition.handler.model.NavWithProvidedIuvDto
+import it.pagopa.generated.posgw.debtposition.handler.model.NavWithoutProvidedIuvDto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient
-import it.pagopa.posgw.debtposition.handler.exception.RestApiException
 import it.pagopa.posgw.debtposition.handler.mapper.toPaymentPosition
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
@@ -30,34 +29,20 @@ class DebtPositionsService(
         toPublish: Boolean?,
         xRequestId: String?
     ): Mono<DebtPositionResponseDto> =
-        Mono.just(debtPositionRequestDto.paymentOption.installment)
-            .flatMap { installment ->
-                val navGenerationDetails = installment.navGenerationDetails
-                when (installment.navGenerationMode) {
-                    InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV ->
-                        if (navGenerationDetails == null) {
-                            Mono.error(
-                                badRequest(
-                                    "navGenerationDetails is required when navGenerationMode is TO_CREATE_PROVIDED_IUV"))
-                        } else {
-                            Mono.just(
-                                noticeNumberProperties.auxDigit.toString() +
-                                    navGenerationDetails.iuv)
-                        }
+        Mono.just(debtPositionRequestDto.paymentOption.installment.navGenerationDetails)
+            .flatMap { navGenerationDetails ->
+                when (navGenerationDetails) {
+                    is NavWithProvidedIuvDto ->
+                        Mono.just(
+                            noticeNumberProperties.auxDigit.toString() + navGenerationDetails.iuv)
 
-                    InstallmentDetailDto.NavGenerationMode.TO_CREATE ->
-                        if (navGenerationDetails != null) {
-                            Mono.error(
-                                badRequest(
-                                    "navGenerationDetails must not be provided when navGenerationMode is TO_CREATE"))
-                        } else {
-                            Mono.fromCallable {
-                                    noticeNumberGeneratorService
-                                        .generateNoticeNumber(organizationFiscalCode)
-                                        .noticeNumber
-                                }
-                                .subscribeOn(Schedulers.boundedElastic())
-                        }
+                    is NavWithoutProvidedIuvDto ->
+                        Mono.fromCallable {
+                                noticeNumberGeneratorService
+                                    .generateNoticeNumber(organizationFiscalCode)
+                                    .noticeNumber
+                            }
+                            .subscribeOn(Schedulers.boundedElastic())
                 }
             }
             .map { nav ->
@@ -84,7 +69,4 @@ class DebtPositionsService(
                     DebtPositionResponseDto(
                         organizationFiscalCode, nav, nav.substring(1), debtPositionRequestDto.iupd)
             }
-
-    private fun badRequest(description: String) =
-        RestApiException(HttpStatus.BAD_REQUEST, "Bad Request", description)
 }
