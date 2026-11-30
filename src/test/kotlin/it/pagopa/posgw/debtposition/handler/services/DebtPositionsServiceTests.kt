@@ -5,27 +5,19 @@ import it.gov.pagopa.noticenumber.exception.AppErrorCodeMessageEnum
 import it.gov.pagopa.noticenumber.exception.AppException
 import it.gov.pagopa.noticenumber.model.NoticeNumberGenerationResponse
 import it.gov.pagopa.noticenumber.service.NoticeNumberGeneratorService
-import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionRequestDto
-import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionResponseDto
-import it.pagopa.generated.posgw.debtposition.handler.model.DebtorDto
-import it.pagopa.generated.posgw.debtposition.handler.model.InstallmentDetailDto
-import it.pagopa.generated.posgw.debtposition.handler.model.PaymentOptionDto
-import it.pagopa.generated.posgw.debtposition.handler.model.TransferItemDto
+import it.pagopa.generated.posgw.debtposition.handler.model.*
 import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
+import it.pagopa.posgw.debtposition.handler.exception.RestApiException
 import java.time.OffsetDateTime
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyString
-import org.mockito.ArgumentMatchers.eq
+import org.mockito.ArgumentMatchers.*
 import org.mockito.BDDMockito.given
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.never
-import org.mockito.Mockito.verify
+import org.mockito.Mockito.*
 import org.springframework.http.HttpStatus
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
@@ -51,7 +43,13 @@ class DebtPositionsServiceTests {
             DebtPositionsService(gpdClient, noticeNumberGeneratorService, noticeNumberProperties)
     }
 
-    private fun request(iuv: String) =
+    private fun request(
+        navGenerationMode: InstallmentDetailDto.NavGenerationMode,
+        navGenerationDetails: NavWithProvidedIuvDto? =
+            if (navGenerationMode == InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV)
+                NavWithProvidedIuvDto(iuv = "02000100000012345")
+            else null
+    ) =
         DebtPositionRequestDto(
             companyName = "Comune di Fantasia",
             iupd = "IUPD-2024-XYZ-001",
@@ -78,7 +76,8 @@ class DebtPositionsServiceTests {
                                         remittanceInformation = "/RFB/0200/TXT/Causale 2",
                                         iban = "IT0000000000000000000001",
                                         category = "9/0101100SP/")),
-                            iuv = iuv,
+                            navGenerationMode = navGenerationMode,
+                            navGenerationDetails = navGenerationDetails,
                             description = "Test Payment Description",
                             dueDate = OffsetDateTime.now())))
 
@@ -121,7 +120,12 @@ class DebtPositionsServiceTests {
 
         StepVerifier.create(
                 service.createDebtPosition(
-                    organizationFiscalCode, request("02000100000012345"), true, requestId))
+                    organizationFiscalCode,
+                    request(
+                        navGenerationMode =
+                            InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV),
+                    true,
+                    requestId))
             .expectNext(
                 DebtPositionResponseDto(
                     creditorInstitutionFiscalCode = organizationFiscalCode,
@@ -138,13 +142,17 @@ class DebtPositionsServiceTests {
     }
 
     @Test
-    fun `Should generate the notice number when the IUV is blank`() {
+    fun `Should generate the notice number when the IUV is not provided`() {
         given(noticeNumberGeneratorService.generateNoticeNumber(organizationFiscalCode))
             .willReturn(NoticeNumberGenerationResponse("399999999999999999"))
         gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
 
         StepVerifier.create(
-                service.createDebtPosition(organizationFiscalCode, request(""), true, requestId))
+                service.createDebtPosition(
+                    organizationFiscalCode,
+                    request(navGenerationMode = InstallmentDetailDto.NavGenerationMode.TO_CREATE),
+                    true,
+                    requestId))
             .expectNext(
                 DebtPositionResponseDto(
                     creditorInstitutionFiscalCode = organizationFiscalCode,
@@ -166,7 +174,10 @@ class DebtPositionsServiceTests {
 
         service
             .createDebtPosition(
-                organizationFiscalCode, request("02000100000012345"), false, requestId)
+                organizationFiscalCode,
+                request(InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV),
+                false,
+                requestId)
             .block()
 
         val position = capturePositionSentToGpd(false)
@@ -183,9 +194,50 @@ class DebtPositionsServiceTests {
 
         StepVerifier.create(
                 service.createDebtPosition(
-                    organizationFiscalCode, request("02000100000012345"), true, requestId))
+                    organizationFiscalCode,
+                    request(InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV),
+                    true,
+                    requestId))
             .expectNextMatches { it.status == null && it.noticeNumber == "302000100000012345" }
             .verifyComplete()
+    }
+
+    @Test
+    fun `Should reject TO_CREATE_PROVIDED_IUV without navGenerationDetails`() {
+        StepVerifier.create(
+                service.createDebtPosition(
+                    organizationFiscalCode,
+                    request(
+                        InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV,
+                        navGenerationDetails = null),
+                    true,
+                    requestId))
+            .expectErrorMatches {
+                it is RestApiException && it.httpStatusCode == HttpStatus.BAD_REQUEST
+            }
+            .verify()
+
+        verifyNoInteractions(noticeNumberGeneratorService)
+        verify(gpdClient, never()).createDebtPosition(anyString(), anyPosition(), any(), any())
+    }
+
+    @Test
+    fun `Should reject TO_CREATE with navGenerationDetails`() {
+        StepVerifier.create(
+                service.createDebtPosition(
+                    organizationFiscalCode,
+                    request(
+                        InstallmentDetailDto.NavGenerationMode.TO_CREATE,
+                        navGenerationDetails = NavWithProvidedIuvDto(iuv = "02000100000012345")),
+                    true,
+                    requestId))
+            .expectErrorMatches {
+                it is RestApiException && it.httpStatusCode == HttpStatus.BAD_REQUEST
+            }
+            .verify()
+
+        verifyNoInteractions(noticeNumberGeneratorService)
+        verify(gpdClient, never()).createDebtPosition(anyString(), anyPosition(), any(), any())
     }
 
     @Test
@@ -198,7 +250,11 @@ class DebtPositionsServiceTests {
                     organizationFiscalCode))
 
         StepVerifier.create(
-                service.createDebtPosition(organizationFiscalCode, request(""), true, requestId))
+                service.createDebtPosition(
+                    organizationFiscalCode,
+                    request(InstallmentDetailDto.NavGenerationMode.TO_CREATE),
+                    true,
+                    requestId))
             .expectError(AppException::class.java)
             .verify()
 
@@ -218,7 +274,10 @@ class DebtPositionsServiceTests {
 
         StepVerifier.create(
                 service.createDebtPosition(
-                    organizationFiscalCode, request("02000100000012345"), true, requestId))
+                    organizationFiscalCode,
+                    request(InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV),
+                    true,
+                    requestId))
             .expectErrorMatches { it === gpdError }
             .verify()
     }

@@ -4,12 +4,7 @@ import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionRequestD
 import it.pagopa.generated.posgw.debtposition.handler.model.DebtorDto
 import it.pagopa.generated.posgw.debtposition.handler.model.InstallmentDetailDto
 import it.pagopa.generated.posgw.debtposition.handler.model.TransferItemDto
-import it.pagopa.generated.posgw.gpd.model.DebtorModelDto
-import it.pagopa.generated.posgw.gpd.model.InstallmentMetadataModelDto
-import it.pagopa.generated.posgw.gpd.model.InstallmentModelDto
-import it.pagopa.generated.posgw.gpd.model.PaymentOptionModelV3Dto
-import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
-import it.pagopa.generated.posgw.gpd.model.TransferModelDto
+import it.pagopa.generated.posgw.gpd.model.*
 
 /**
  * Builds the GPD payment-position payload from a debt-position API request. It maps the request's
@@ -52,7 +47,7 @@ private fun InstallmentDetailDto.toGpdInstallment(
     val totalAmount = this.transferList.sumOf { it.amount }
 
     return InstallmentModelDto()
-        .iuv(this.iuv.ifBlank { nav.substring(1) })
+        .iuv(this.navGenerationDetails?.iuv ?: nav.substring(1))
         .nav(nav)
         .amount(totalAmount)
         .description(this.description)
