@@ -26,7 +26,7 @@ externalDocs:
     https://pagopa.atlassian.net/wiki/spaces/I/pages/2813689945/DR+PFM-1+-+Vista+Dinamica+delle+Componenti
   description: Design review
 security:
-  - PagopaInternalApiKeyAuth: []
+  - PagopaInternalApiKeyAuth: [ ]
 paths:
   /debt-positions/{orgFiscalCode}:
     post:
@@ -34,7 +34,7 @@ paths:
         - pagopa-internal
       summary: Create a new debt position
       security:
-        - PagopaInternalApiKeyAuth: []
+        - PagopaInternalApiKeyAuth: [ ]
       description: Trigger a position creation invoking external service
       operationId: createDebtPosition
       parameters:
@@ -330,6 +330,7 @@ components:
         - description
         - dueDate
         - transferList
+        - navGenerationDetails
       properties:
         transferList:
           type: array
@@ -344,10 +345,14 @@ components:
             - TO_CREATE
             - TO_CREATE_PROVIDED_IUV
         navGenerationDetails:
-          # Può essere l'oggetto con lo IUV oppure null
           oneOf:
             - $ref: '#/components/schemas/NavWithProvidedIuv'
-            - type: 'null'
+            - $ref: '#/components/schemas/NavWithoutProvidedIuv'
+          discriminator:
+            propertyName: type
+          mapping:
+            TO_CREATE: '#/components/schemas/NavWithoutProvidedIuv'
+            TO_CREATE_PROVIDED_IUV: '#/components/schemas/NavWithProvidedIuv'
         description:
           maxLength: 140
           minLength: 0
@@ -364,29 +369,29 @@ components:
           type: object
           examples:
             - channel: POS
-      # nav generation mode present only in case
-      if:
-        properties:
-          navGenerationMode:
-            const: TO_CREATE_PROVIDED_IUV
-      then:
-        required:
-          - navGenerationDetails
-        properties:
-          navGenerationDetails:
-            $ref: '#/components/schemas/NavWithProvidedIuv'
-      else:
-        properties:
-          navGenerationDetails:
-            type: 'null'
+    NavWithoutProvidedIuv:
+      type: object
+      properties:
+        type:
+          type: string
+          description: discriminator field
+          pattern: "^TO_CREATE$"
+      required:
+        - type
     NavWithProvidedIuv:
       type: object
       properties:
+        type:
+          type: string
+          description: discriminator field
+          pattern: "^TO_CREATE_PROVIDED_IUV$"
         iuv:
           type: string
+          description: IUV field
           examples:
             - '020001000000123456'
       required:
+        - type
         - iuv
     DebtPositionResponse:
       type: object
@@ -472,5 +477,5 @@ components:
     PagopaInternalApiKeyAuth:
       type: apiKey
       in: header
-      name: Ocp-Apim-Subscription-Key
+      name: x-api-key
       description: api key authentication, with subscriptions handled by single products that will release api key to POS gateway components
