@@ -534,14 +534,14 @@
               }
             ],
             "url": {
-              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/{{CREATED_IUPD}}/invalidations",
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/IUPD_POSGW_UNKNOWN/invalidations",
               "host": [
                 "{{HOSTNAME}}{{BASE_PATH}}"
               ],
               "path": [
                 "debt-positions",
                 "{{ORG_FISCAL_CODE}}",
-                "{{CREATED_IUPD}}",
+                "IUPD_POSGW_UNKNOWN",
                 "invalidations"
               ]
             }
@@ -573,14 +573,14 @@
               }
             ],
             "url": {
-              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/{{CREATED_IUPD}}/invalidations",
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/IUPD_POSGW_UNKNOWN/invalidations",
               "host": [
                 "{{HOSTNAME}}{{BASE_PATH}}"
               ],
               "path": [
                 "debt-positions",
                 "{{ORG_FISCAL_CODE}}",
-                "{{CREATED_IUPD}}",
+                "IUPD_POSGW_UNKNOWN",
                 "invalidations"
               ]
             }
