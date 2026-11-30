@@ -140,7 +140,7 @@ npx newman run api-tests/deploy/debtposition-handler-dev.tests.json \
 ```
 
 The subscription key is stored in the `debtposition-handler-api-key` secret of the posgw Key Vault.
-Each successful run creates a real debt position on GPD DEV.
+Each successful run creates two real debt positions on GPD DEV (with and without a provided IUV).
 
 ### Pos-gateway Common Library
 
