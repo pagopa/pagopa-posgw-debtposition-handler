@@ -82,7 +82,7 @@ microservice-chart:
     OTEL_LOGS_EXPORTER: none
     OTEL_TRACES_SAMPLER: "always_on"
     GPD_URI: "https://api.dev.platform.pagopa.it/pos-integration-gpd/api/v3"
-    GPD_TIMEOUT: "1000"
+    GPD_TIMEOUT: "15000"
     GPD_CONNECTION_TIMEOUT: "1000"
     REDIS_PORT: "10000"
     REDIS_TIMEOUT: "2000ms"
