@@ -326,7 +326,6 @@ components:
     InstallmentDetail:
       type: object
       required:
-        - navGenerationMode
         - description
         - dueDate
         - transferList
@@ -338,12 +337,6 @@ components:
           maxItems: 5
           items:
             $ref: '#/components/schemas/TransferItem'
-        navGenerationMode:
-          type: string
-          description: NAV generation modalities
-          enum:
-            - TO_CREATE
-            - TO_CREATE_PROVIDED_IUV
         navGenerationDetails:
           oneOf:
             - $ref: '#/components/schemas/NavWithProvidedIuv'
