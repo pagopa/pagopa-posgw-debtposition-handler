@@ -47,7 +47,7 @@ object Deps {
 }
 
 // posgw-common library version
-val posgwCommonVersion = "1.2.0"
+val posgwCommonVersion = "1.3.0"
 // Notice Number(NAV) Generator library version
 val noticeNumberGeneratorVersion = "1.0.1"
 
@@ -179,7 +179,7 @@ tasks.register<org.openapitools.generator.gradle.plugin.tasks.GenerateTask>(
   configOptions.set(
     mapOf(
       "annotationLibrary" to "swagger2",
-      "openApiNullable" to "true",
+      "openApiNullable" to "false",
       "interfaceOnly" to "true",
       "hideGenerationTimestamp" to "true",
       "skipDefaultInterface" to "true",

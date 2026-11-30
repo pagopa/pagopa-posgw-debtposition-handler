@@ -326,7 +326,7 @@ components:
     InstallmentDetail:
       type: object
       required:
-        - iuv
+        - navGenerationMode
         - description
         - dueDate
         - transferList
@@ -337,10 +337,17 @@ components:
           maxItems: 5
           items:
             $ref: '#/components/schemas/TransferItem'
-        iuv:
+        navGenerationMode:
           type: string
-          examples:
-            - '020001000000123456'
+          description: NAV generation modalities
+          enum:
+            - TO_CREATE
+            - TO_CREATE_PROVIDED_IUV
+        navGenerationDetails:
+          # Può essere l'oggetto con lo IUV oppure null
+          oneOf:
+            - $ref: '#/components/schemas/NavWithProvidedIuv'
+            - type: 'null'
         description:
           maxLength: 140
           minLength: 0
@@ -357,6 +364,30 @@ components:
           type: object
           examples:
             - channel: POS
+      # nav generation mode present only in case
+      if:
+        properties:
+          navGenerationMode:
+            const: TO_CREATE_PROVIDED_IUV
+      then:
+        required:
+          - navGenerationDetails
+        properties:
+          navGenerationDetails:
+            $ref: '#/components/schemas/NavWithProvidedIuv'
+      else:
+        properties:
+          navGenerationDetails:
+            type: 'null'
+    NavWithProvidedIuv:
+      type: object
+      properties:
+        iuv:
+          type: string
+          examples:
+            - '020001000000123456'
+      required:
+        - iuv
     DebtPositionResponse:
       type: object
       required:
