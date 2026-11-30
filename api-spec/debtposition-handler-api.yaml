@@ -350,9 +350,9 @@ components:
             - $ref: '#/components/schemas/NavWithoutProvidedIuv'
           discriminator:
             propertyName: type
-          mapping:
-            TO_CREATE: '#/components/schemas/NavWithoutProvidedIuv'
-            TO_CREATE_PROVIDED_IUV: '#/components/schemas/NavWithProvidedIuv'
+            mapping:
+              TO_CREATE: '#/components/schemas/NavWithoutProvidedIuv'
+              TO_CREATE_PROVIDED_IUV: '#/components/schemas/NavWithProvidedIuv'
         description:
           maxLength: 140
           minLength: 0
@@ -388,8 +388,9 @@ components:
         iuv:
           type: string
           description: IUV field
+          pattern: '^\d{17}$'
           examples:
-            - '020001000000123456'
+            - '02000100000012345'
       required:
         - type
         - iuv
