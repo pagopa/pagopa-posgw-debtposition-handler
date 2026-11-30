@@ -28,19 +28,19 @@ class DebtPositionsService(
         toPublish: Boolean?,
         xRequestId: String?
     ): Mono<DebtPositionResponseDto> =
-        Mono.just(debtPositionRequestDto.paymentOption.installment.iuv)
-            .flatMap { iuv ->
+        Mono.just(debtPositionRequestDto.paymentOption.installment.navGenerationDetails)
+            .flatMap { navGenerationDetails ->
                 // Check if the IUV is provided in the request
-                if (iuv.isBlank()) {
+                if (navGenerationDetails.isPresent) {
+                    Mono.just(
+                        noticeNumberProperties.auxDigit.toString() + navGenerationDetails.get().iuv)
+                } else {
                     Mono.fromCallable {
                             noticeNumberGeneratorService
                                 .generateNoticeNumber(organizationFiscalCode)
                                 .noticeNumber
                         }
                         .subscribeOn(Schedulers.boundedElastic())
-                } else {
-                    // Should we check if the provided IUV is unique?
-                    Mono.just(noticeNumberProperties.auxDigit.toString() + iuv)
                 }
             }
             .map { nav ->
