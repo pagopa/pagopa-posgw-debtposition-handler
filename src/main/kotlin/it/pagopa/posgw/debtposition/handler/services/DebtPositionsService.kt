@@ -5,7 +5,6 @@ import it.gov.pagopa.noticenumber.service.NoticeNumberGeneratorService
 import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionRequestDto
 import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionResponseDto
 import it.pagopa.generated.posgw.debtposition.handler.model.InstallmentDetailDto
-import it.pagopa.posgw.common.utils.LogTracingUtils
 import it.pagopa.posgw.debtposition.handler.client.GpdClient
 import it.pagopa.posgw.debtposition.handler.exception.RestApiException
 import it.pagopa.posgw.debtposition.handler.mapper.toPaymentPosition
@@ -45,6 +44,7 @@ class DebtPositionsService(
                                 noticeNumberProperties.auxDigit.toString() +
                                     navGenerationDetails.iuv)
                         }
+
                     InstallmentDetailDto.NavGenerationMode.TO_CREATE ->
                         if (navGenerationDetails != null) {
                             Mono.error(
@@ -83,26 +83,6 @@ class DebtPositionsService(
                 else
                     DebtPositionResponseDto(
                         organizationFiscalCode, nav, nav.substring(1), debtPositionRequestDto.iupd)
-            }
-            .doOnSuccess { _ ->
-                LogTracingUtils.loggerTracingUtils()
-                    .dependency(LogTracingUtils.GPD_DEPENDENCY)
-                    .details(
-                        mapOf(
-                            "organization_fiscal_code" to organizationFiscalCode,
-                        ))
-                    .success()
-                    .logInfo(logger, "Debt position created successfully")
-            }
-            .doOnError { _ ->
-                LogTracingUtils.loggerTracingUtils()
-                    .dependency(LogTracingUtils.GPD_DEPENDENCY)
-                    .details(
-                        mapOf(
-                            "organization_fiscal_code" to organizationFiscalCode,
-                        ))
-                    .failure()
-                    .logError(logger, "Error creating debt position")
             }
 
     private fun badRequest(description: String) =
