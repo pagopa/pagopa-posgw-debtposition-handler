@@ -26,19 +26,32 @@ externalDocs:
     https://pagopa.atlassian.net/wiki/spaces/I/pages/2813689945/DR+PFM-1+-+Vista+Dinamica+delle+Componenti
   description: Design review
 security:
-  - PagopaInternalApiKeyAuth: []
+  - PagopaInternalApiKeyAuth: [ ]
 paths:
-  /debt-positions:
+  /debt-positions/{orgFiscalCode}:
     post:
       tags:
         - pagopa-internal
       summary: Create a new debt position
       security:
-        - PagopaInternalApiKeyAuth: []
+        - PagopaInternalApiKeyAuth: [ ]
       description: Trigger a position creation invoking external service
       operationId: createDebtPosition
       parameters:
         - $ref: '#/components/parameters/CorrelationId'
+        - name: orgFiscalCode
+          in: path
+          required: true
+          description: The creditor institution fiscal code
+          schema:
+            type: string
+            examples: [ "77777777777" ]
+        - name: toPublish
+          in: "query"
+          required: false
+          schema:
+            type: boolean
+            default: true
       requestBody:
         required: true
         content:
@@ -109,7 +122,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemJson'
-  /debt-positions/{iupd}/invalidations:
+  /debt-positions/{orgFiscalCode}/{iupd}/invalidations:
     post:
       tags:
         - pagopa-internal
@@ -120,6 +133,13 @@ paths:
       operationId: invalidateDebtPosition
       parameters:
         - $ref: '#/components/parameters/CorrelationId'
+        - name: orgFiscalCode
+          in: path
+          required: true
+          description: The creditor institution fiscal code
+          schema:
+            type: string
+            examples: [ "77777777777" ]
         - name: iupd
           in: path
           required: true
@@ -306,10 +326,10 @@ components:
     InstallmentDetail:
       type: object
       required:
-        - iuv
         - description
         - dueDate
         - transferList
+        - navGenerationDetails
       properties:
         transferList:
           type: array
@@ -317,10 +337,15 @@ components:
           maxItems: 5
           items:
             $ref: '#/components/schemas/TransferItem'
-        iuv:
-          type: string
-          examples:
-            - '020001000000123456'
+        navGenerationDetails:
+          oneOf:
+            - $ref: '#/components/schemas/NavWithProvidedIuv'
+            - $ref: '#/components/schemas/NavWithoutProvidedIuv'
+          discriminator:
+            propertyName: type
+            mapping:
+              TO_CREATE: '#/components/schemas/NavWithoutProvidedIuv'
+              TO_CREATE_PROVIDED_IUV: '#/components/schemas/NavWithProvidedIuv'
         description:
           maxLength: 140
           minLength: 0
@@ -337,13 +362,64 @@ components:
           type: object
           examples:
             - channel: POS
-    DebtPositionResponse:
+    NavWithoutProvidedIuv:
       type: object
       properties:
-        idDeptPosition:
+        type:
+          type: string
+          description: discriminator field
+          pattern: "^TO_CREATE$"
+      required:
+        - type
+    NavWithProvidedIuv:
+      type: object
+      properties:
+        type:
+          type: string
+          description: discriminator field
+          pattern: "^TO_CREATE_PROVIDED_IUV$"
+        iuv:
+          type: string
+          description: IUV field
+          pattern: '^\d{17}$'
+          examples:
+            - '02000100000012345'
+      required:
+        - type
+        - iuv
+    DebtPositionResponse:
+      type: object
+      required:
+        - creditorInstitutionFiscalCode
+        - noticeNumber
+        - iuv
+        - iupd
+      properties:
+        creditorInstitutionFiscalCode:
           type: string
           examples:
-            - "GPD-ID-99887766"
+            - "80001230456"
+        noticeNumber:
+          type: string
+          examples:
+            - "302000100000012345"
+        iuv:
+          type: string
+          examples:
+            - "020001000000123456"
+        iupd:
+          type: string
+          examples:
+            - "IUPD-2024-XYZ-001"
+        status:
+          type: string
+          enum:
+            - "DRAFT"
+            - "PUBLISHED"
+            - "VALID"
+            - "UNPAYABLE"
+            - "PARTIALLY_PAID"
+            - "PAID"
     ProblemJson:
       description: Body definition for error responses containing failure details
       type: object
@@ -395,5 +471,5 @@ components:
     PagopaInternalApiKeyAuth:
       type: apiKey
       in: header
-      name: Ocp-Apim-Subscription-Key
+      name: x-api-key
       description: api key authentication, with subscriptions handled by single products that will release api key to POS gateway components

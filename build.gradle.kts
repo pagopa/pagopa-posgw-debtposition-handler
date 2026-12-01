@@ -47,7 +47,9 @@ object Deps {
 }
 
 // posgw-common library version
-val posgwCommonVersion = "1.2.0"
+val posgwCommonVersion = "1.3.0"
+// Notice Number(NAV) Generator library version
+val noticeNumberGeneratorVersion = "1.0.1"
 
 dependencies {
   // Open telemetry instrumentation
@@ -78,6 +80,13 @@ dependencies {
 
   // posgw-common library
   implementation("it.pagopa:pagopa-posgw-common:${posgwCommonVersion}")
+
+  // Notice Number(NAV) Generator library
+  implementation("it.gov.pagopa:pagopa-noticenumber-generator:${noticeNumberGeneratorVersion}") {
+    // the library pulls in Spring MVC, which turns this WebFlux app into a servlet (Tomcat)
+    // application
+    exclude(group = "org.springframework.boot", module = "spring-boot-starter-web")
+  }
 
   // Source: https://mvnrepository.com/artifact/io.micrometer/context-propagation
   implementation("io.micrometer:context-propagation:${Deps.MICROMETER_CONTEXT_PROPAGATION_VERSION}")
@@ -170,7 +179,7 @@ tasks.register<org.openapitools.generator.gradle.plugin.tasks.GenerateTask>(
   configOptions.set(
     mapOf(
       "annotationLibrary" to "swagger2",
-      "openApiNullable" to "true",
+      "openApiNullable" to "false",
       "interfaceOnly" to "true",
       "hideGenerationTimestamp" to "true",
       "skipDefaultInterface" to "true",
@@ -180,8 +189,11 @@ tasks.register<org.openapitools.generator.gradle.plugin.tasks.GenerateTask>(
       "oas3" to "true",
       "generateSupportingFiles" to "true",
       "enumPropertyNaming" to "UPPERCASE",
+      "legacyDiscriminatorBehavior" to "true",
+      "useOneOfInterfaces" to "true",
     )
   )
+  typeMappings.set(mapOf("DateTime" to "java.time.LocalDateTime"))
 }
 
 tasks.register<GenerateTask>("GPD-api") {
@@ -207,7 +219,7 @@ tasks.register<GenerateTask>("GPD-api") {
       "useJackson3" to "true",
       "openApiNullable" to "false",
       "useJakartaEe" to "true",
-      "dateLibrary" to "java8",
+      "dateLibrary" to "java8-localdatetime",
       "reactive" to "true",
       "hideGenerationTimestamp" to "true",
       "enumPropertyNaming" to "MACRO_CASE",
