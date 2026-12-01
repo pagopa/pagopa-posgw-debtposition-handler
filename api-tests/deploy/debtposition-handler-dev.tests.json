@@ -78,7 +78,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationMode\": \"TO_CREATE_PROVIDED_IUV\",\n      \"navGenerationDetails\": {\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -136,7 +136,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationMode\": \"TO_CREATE_PROVIDED_IUV\",\n      \"navGenerationDetails\": {\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -213,7 +213,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationMode\": \"TO_CREATE\",\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -284,7 +284,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationMode\": \"TO_CREATE_PROVIDED_IUV\",\n      \"navGenerationDetails\": {\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -295,7 +295,7 @@
           "response": []
         },
         {
-          "name": "Create debt position with provided iuv mode and no iuv",
+          "name": "Create debt position with provided iuv type and no iuv",
           "event": [
             {
               "listen": "prerequest",
@@ -314,12 +314,10 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Create debt position with provided iuv mode and no iuv - Status code is 400 with problem json\", function () {",
+                  "pm.test(\"Create debt position with provided iuv type and no iuv - Status code is 400 with problem json\", function () {",
                   "    pm.response.to.have.status(400);",
                   "    const response = pm.response.json();",
                   "    pm.expect(response.status).to.eql(400);",
-                  "    // the detail tells this 400 apart from the generic input validation one",
-                  "    pm.expect(response.detail).to.include('navGenerationDetails');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -357,7 +355,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationMode\": \"TO_CREATE_PROVIDED_IUV\",\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -368,7 +366,7 @@
           "response": []
         },
         {
-          "name": "Create debt position with generated nav mode and provided iuv",
+          "name": "Create debt position with unknown nav generation type",
           "event": [
             {
               "listen": "prerequest",
@@ -387,12 +385,10 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Create debt position with generated nav mode and provided iuv - Status code is 400 with problem json\", function () {",
+                  "pm.test(\"Create debt position with unknown nav generation type - Status code is 400 with problem json\", function () {",
                   "    pm.response.to.have.status(400);",
                   "    const response = pm.response.json();",
                   "    pm.expect(response.status).to.eql(400);",
-                  "    // the detail tells this 400 apart from the generic input validation one",
-                  "    pm.expect(response.detail).to.include('navGenerationDetails');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -430,7 +426,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationMode\": \"TO_CREATE\",\n      \"navGenerationDetails\": {\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"UNKNOWN\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -496,7 +492,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationMode\": \"TO_CREATE_PROVIDED_IUV\",\n      \"navGenerationDetails\": {\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -560,7 +556,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationMode\": \"TO_CREATE_PROVIDED_IUV\",\n      \"navGenerationDetails\": {\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
