@@ -189,6 +189,8 @@ tasks.register<org.openapitools.generator.gradle.plugin.tasks.GenerateTask>(
       "oas3" to "true",
       "generateSupportingFiles" to "true",
       "enumPropertyNaming" to "UPPERCASE",
+      "legacyDiscriminatorBehavior" to "true",
+      "useOneOfInterfaces" to "true",
     )
   )
 }

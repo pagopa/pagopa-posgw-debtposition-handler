@@ -60,8 +60,7 @@ class DebtPositionsControllerTest {
             InstallmentDetailDto(
                 transferList = listOf(transferItem),
                 description = "Test Payment Description",
-                navGenerationMode = InstallmentDetailDto.NavGenerationMode.TO_CREATE,
-                navGenerationDetails = null,
+                navGenerationDetails = NavWithoutProvidedIuvDto(),
                 dueDate = OffsetDateTime.now())
 
         return DebtPositionRequestDto(
@@ -89,7 +88,6 @@ class DebtPositionsControllerTest {
             InstallmentDetailDto(
                 transferList = listOf(transferItem),
                 description = "Test Payment Description",
-                navGenerationMode = InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV,
                 navGenerationDetails = NavWithProvidedIuvDto(iuv = "02000100000012345"),
                 dueDate = OffsetDateTime.now())
 
@@ -326,6 +324,89 @@ class DebtPositionsControllerTest {
     @Test
     fun `POST createDebtPosition returns 400 when the body is malformed`() {
         postCreate(body = """{"iupd": "missing required fields"}""").expectStatus().isBadRequest
+    }
+
+    private fun rawBody(navGenerationMode: String, navGenerationDetails: String?) =
+        """
+        {
+          "companyName": "Comune di Fantasia",
+          "iupd": "IUPD-2024-XYZ-001",
+          "officeName": "Ufficio Anagrafe",
+          "switchToExpired": false,
+          "debtor": {"type": "F", "fiscalCode": "ROSMRI87A04H501K", "fullName": "Mario Rossi"},
+          "paymentOption": {
+            "installment": {
+              "navGenerationMode": "$navGenerationMode",
+              ${navGenerationDetails?.let { "\"navGenerationDetails\": $it," }.orEmpty()}
+              "description": "Test Payment Description",
+              "dueDate": "2030-12-31T23:59:59Z",
+              "transferList": [
+                {
+                  "amount": 1000,
+                  "remittanceInformation": "Causale",
+                  "iban": "IT0000000000000000000000000",
+                  "category": "9/0101100SP/"
+                }
+              ]
+            }
+          }
+        }
+        """
+
+    private fun navDetailsReceivedByService(
+        body: String
+    ): InstallmentDetailNavGenerationDetailsDto {
+        serviceReturns(Mono.just(expectedResponse))
+        postCreate(body = body).expectStatus().isOk
+
+        val captor = ArgumentCaptor.forClass(DebtPositionRequestDto::class.java)
+        verify(serviceMock)
+            .createDebtPosition(
+                eqNonNull(orgFiscalCode),
+                captor.capture() ?: buildSampleDebtPositionRequestDtoWithoutIuv(),
+                any(),
+                any())
+        return captor.value.paymentOption.installment.navGenerationDetails
+    }
+
+    @Test
+    fun `POST createDebtPosition reads navGenerationDetails with provided IUV`() {
+        val details =
+            navDetailsReceivedByService(
+                rawBody(
+                    "TO_CREATE_PROVIDED_IUV",
+                    """{"type": "TO_CREATE_PROVIDED_IUV", "iuv": "02000100000012345"}"""))
+
+        assertEquals(
+            NavWithProvidedIuvDto(type = "TO_CREATE_PROVIDED_IUV", iuv = "02000100000012345"),
+            details)
+    }
+
+    @Test
+    fun `POST createDebtPosition reads navGenerationDetails without provided IUV`() {
+        val details = navDetailsReceivedByService(rawBody("TO_CREATE", """{"type": "TO_CREATE"}"""))
+
+        assertEquals(NavWithoutProvidedIuvDto(), details)
+    }
+
+    @Test
+    fun `POST createDebtPosition returns 400 when navGenerationDetails is not valid`() {
+        val invalidDetails =
+            listOf(
+                null,
+                "null",
+                "{}",
+                """{"type": "UNKNOWN"}""",
+                """{"iuv": "02000100000012345"}""",
+                """{"type": "TO_CREATE_PROVIDED_IUV"}""",
+                """{"type": "TO_CREATE_PROVIDED_IUV", "iuv": ""}""",
+                """{"type": "TO_CREATE_PROVIDED_IUV", "iuv": "020001000000123456"}""")
+
+        invalidDetails.forEach {
+            postCreate(body = rawBody("TO_CREATE_PROVIDED_IUV", it)).expectStatus().isBadRequest
+        }
+
+        verify(serviceMock, never()).createDebtPosition(anyString(), anyRequest(), any(), any())
     }
 
     @Test
