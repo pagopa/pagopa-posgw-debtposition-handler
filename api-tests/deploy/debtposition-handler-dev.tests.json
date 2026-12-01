@@ -1,0 +1,886 @@
+{
+  "info": {
+    "_postman_id": "6a0f2f5e-5d0b-4f3e-9a51-2f4c8d7b1c01",
+    "name": "pagoPA posgw debt position handler",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Debt position creation",
+      "item": [
+        {
+          "name": "Create debt position with provided iuv",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// unique iupd/iuv per run, iuv: service default segregation code (3, zero padded) + 15 random digits",
+                  "const random = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');",
+                  "pm.collectionVariables.set('IUPD', 'IUPD_POSGW_' + Date.now() + '_' + random(4));",
+                  "pm.collectionVariables.set('IUV', '03' + random(15));",
+                  "pm.collectionVariables.set('DUE_DATE', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// keep the created iupd for the invalidation folder, later requests overwrite IUPD",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('CREATED_IUPD', pm.collectionVariables.get('IUPD'));",
+                  "}",
+                  "pm.test(\"Create debt position with provided iuv - Status code is 200 with created debt position\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.creditorInstitutionFiscalCode).to.eql(pm.environment.get('ORG_FISCAL_CODE'));",
+                  "    pm.expect(response.iupd).to.eql(pm.collectionVariables.get('IUPD'));",
+                  "    // iuv is sent, so the service echoes it and builds the notice number as aux digit + iuv",
+                  "    const iuv = pm.collectionVariables.get('IUV');",
+                  "    pm.expect(response.iuv).to.eql(iuv);",
+                  "    pm.expect(response.noticeNumber).to.be.a('string').and.have.lengthOf(18);",
+                  "    pm.expect(response.noticeNumber.substring(1)).to.eql(iuv);",
+                  "    if (response.status !== undefined) {",
+                  "        pm.expect(response.status).to.be.oneOf(['DRAFT', 'PUBLISHED', 'VALID', 'UNPAYABLE', 'PARTIALLY_PAID', 'PAID']);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create debt position with already existing iupd",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Create debt position with already existing iupd - Status code is 409 with problem json\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create debt position without iuv",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// new iupd, the iuv is generated by the service",
+                  "const random = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');",
+                  "pm.collectionVariables.set('IUPD', 'IUPD_POSGW_' + Date.now() + '_' + random(4));",
+                  "pm.collectionVariables.set('DUE_DATE', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// keep the created iupd for the invalidation folder, later requests overwrite IUPD",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('CREATED_IUPD_WITHOUT_IUV', pm.collectionVariables.get('IUPD'));",
+                  "}",
+                  "pm.test(\"Create debt position without iuv - Status code is 200 with created debt position\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.creditorInstitutionFiscalCode).to.eql(pm.environment.get('ORG_FISCAL_CODE'));",
+                  "    pm.expect(response.iupd).to.eql(pm.collectionVariables.get('IUPD'));",
+                  "    // generated notice number: aux digit 3 + iuv",
+                  "    pm.expect(response.noticeNumber).to.match(/^3\\d{17}$/);",
+                  "    pm.expect(response.iuv).to.eql(response.noticeNumber.substring(1));",
+                  "    if (response.status !== undefined) {",
+                  "        pm.expect(response.status).to.be.oneOf(['DRAFT', 'PUBLISHED', 'VALID', 'UNPAYABLE', 'PARTIALLY_PAID', 'PAID']);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create debt position with missing required field",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// unique iupd/iuv per run, iuv: service default segregation code (3, zero padded) + 15 random digits",
+                  "const random = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');",
+                  "pm.collectionVariables.set('IUPD', 'IUPD_POSGW_' + Date.now() + '_' + random(4));",
+                  "pm.collectionVariables.set('IUV', '03' + random(15));",
+                  "pm.collectionVariables.set('DUE_DATE', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Create debt position with missing required field - Status code is 400 with problem json\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create debt position with provided iuv type and no iuv",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// unique iupd/iuv per run, iuv: service default segregation code (3, zero padded) + 15 random digits",
+                  "const random = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');",
+                  "pm.collectionVariables.set('IUPD', 'IUPD_POSGW_' + Date.now() + '_' + random(4));",
+                  "pm.collectionVariables.set('IUV', '03' + random(15));",
+                  "pm.collectionVariables.set('DUE_DATE', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Create debt position with provided iuv type and no iuv - Status code is 400 with problem json\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create debt position with unknown nav generation type",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// unique iupd/iuv per run, iuv: service default segregation code (3, zero padded) + 15 random digits",
+                  "const random = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');",
+                  "pm.collectionVariables.set('IUPD', 'IUPD_POSGW_' + Date.now() + '_' + random(4));",
+                  "pm.collectionVariables.set('IUV', '03' + random(15));",
+                  "pm.collectionVariables.set('DUE_DATE', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Create debt position with unknown nav generation type - Status code is 400 with problem json\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"UNKNOWN\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create debt position without correlation id",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// unique iupd/iuv per run, iuv: service default segregation code (3, zero padded) + 15 random digits",
+                  "const random = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');",
+                  "pm.collectionVariables.set('IUPD', 'IUPD_POSGW_' + Date.now() + '_' + random(4));",
+                  "pm.collectionVariables.set('IUV', '03' + random(15));",
+                  "pm.collectionVariables.set('DUE_DATE', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Create debt position without correlation id - Status code is 400 with problem json\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create debt position without subscription key",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// unique iupd/iuv per run, iuv: service default segregation code (3, zero padded) + 15 random digits",
+                  "const random = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');",
+                  "pm.collectionVariables.set('IUPD', 'IUPD_POSGW_' + Date.now() + '_' + random(4));",
+                  "pm.collectionVariables.set('IUV', '03' + random(15));",
+                  "pm.collectionVariables.set('DUE_DATE', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Create debt position without subscription key - Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"EC posgw api test\",\n  \"iupd\": \"{{IUPD}}\",\n  \"officeName\": \"Ufficio posgw api test\",\n  \"switchToExpired\": false,\n  \"debtor\": {\n    \"type\": \"F\",\n    \"fiscalCode\": \"ROSMRI87A04H501K\",\n    \"fullName\": \"Mario Rossi\"\n  },\n  \"paymentOption\": {\n    \"installment\": {\n      \"navGenerationDetails\": {\n        \"type\": \"TO_CREATE_PROVIDED_IUV\",\n        \"iuv\": \"{{IUV}}\"\n      },\n      \"description\": \"posgw debt position handler api test\",\n      \"dueDate\": \"{{DUE_DATE}}\",\n      \"transferList\": [\n        {\n          \"amount\": 100,\n          \"remittanceInformation\": \"posgw debt position handler api test\",\n          \"iban\": \"IT60X0542811101000000123456\",\n          \"category\": \"9/0101108TS/\"\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Debt position invalidation",
+      "item": [
+        {
+          "name": "Invalidate debt position",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Invalidate debt position - Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/{{CREATED_IUPD}}/invalidations",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}",
+                "{{CREATED_IUPD}}",
+                "invalidations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalidate debt position created without iuv",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Invalidate debt position created without iuv - Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/{{CREATED_IUPD_WITHOUT_IUV}}/invalidations",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}",
+                "{{CREATED_IUPD_WITHOUT_IUV}}",
+                "invalidations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalidate already invalidated debt position",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Invalidate already invalidated debt position - Status code is 409 with problem json\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/{{CREATED_IUPD}}/invalidations",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}",
+                "{{CREATED_IUPD}}",
+                "invalidations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalidate unknown debt position",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// iupd never created, so GPD answers 404",
+                  "pm.collectionVariables.set('UNKNOWN_IUPD', 'IUPD_POSGW_UNKNOWN_' + Date.now());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Invalidate unknown debt position - Status code is 404 with problem json\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/{{UNKNOWN_IUPD}}/invalidations",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}",
+                "{{UNKNOWN_IUPD}}",
+                "invalidations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalidate debt position with invalid correlation id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Invalidate debt position with invalid correlation id - Status code is 400 with problem json\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Ocp-Apim-Subscription-Key",
+                "value": "{{API_SUBSCRIPTION_KEY}}",
+                "type": "text"
+              },
+              {
+                "key": "x-correlation-id",
+                "value": "not-a-uuid",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/IUPD_POSGW_UNKNOWN/invalidations",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}",
+                "IUPD_POSGW_UNKNOWN",
+                "invalidations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalidate debt position without subscription key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Invalidate debt position without subscription key - Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-correlation-id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HOSTNAME}}{{BASE_PATH}}/debt-positions/{{ORG_FISCAL_CODE}}/IUPD_POSGW_UNKNOWN/invalidations",
+              "host": [
+                "{{HOSTNAME}}{{BASE_PATH}}"
+              ],
+              "path": [
+                "debt-positions",
+                "{{ORG_FISCAL_CODE}}",
+                "IUPD_POSGW_UNKNOWN",
+                "invalidations"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "IUPD",
+      "value": ""
+    },
+    {
+      "key": "IUV",
+      "value": ""
+    },
+    {
+      "key": "DUE_DATE",
+      "value": ""
+    },
+    {
+      "key": "CREATED_IUPD",
+      "value": ""
+    },
+    {
+      "key": "CREATED_IUPD_WITHOUT_IUV",
+      "value": ""
+    },
+    {
+      "key": "UNKNOWN_IUPD",
+      "value": ""
+    }
+  ]
+}
