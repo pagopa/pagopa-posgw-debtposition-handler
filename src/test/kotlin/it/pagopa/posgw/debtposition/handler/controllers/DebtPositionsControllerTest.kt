@@ -54,8 +54,7 @@ class DebtPositionsControllerTest {
             InstallmentDetailDto(
                 transferList = listOf(transferItem),
                 description = "Test Payment Description",
-                navGenerationMode = InstallmentDetailDto.NavGenerationMode.TO_CREATE,
-                navGenerationDetails = NavWithoutProvidedIuvDto(type = "TO_CREATE"),
+                navGenerationDetails = NavWithoutProvidedIuvDto(),
                 dueDate = OffsetDateTime.now())
 
         return DebtPositionRequestDto(
@@ -83,10 +82,7 @@ class DebtPositionsControllerTest {
             InstallmentDetailDto(
                 transferList = listOf(transferItem),
                 description = "Test Payment Description",
-                navGenerationMode = InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV,
-                navGenerationDetails =
-                    NavWithProvidedIuvDto(
-                        type = "TO_CREATE_PROVIDED_IUV", iuv = "02000100000012345"),
+                navGenerationDetails = NavWithProvidedIuvDto(iuv = "02000100000012345"),
                 dueDate = OffsetDateTime.now())
 
         return DebtPositionRequestDto(
@@ -384,7 +380,7 @@ class DebtPositionsControllerTest {
     fun `POST createDebtPosition reads navGenerationDetails without provided IUV`() {
         val details = navDetailsReceivedByService(rawBody("TO_CREATE", """{"type": "TO_CREATE"}"""))
 
-        assertEquals(NavWithoutProvidedIuvDto(type = "TO_CREATE"), details)
+        assertEquals(NavWithoutProvidedIuvDto(), details)
     }
 
     @Test
@@ -405,12 +401,5 @@ class DebtPositionsControllerTest {
         }
 
         verify(serviceMock, never()).createDebtPosition(anyString(), anyRequest(), any(), any())
-    }
-
-    @Test
-    fun `invalidateDebtPosition is not implemented yet`() = runTest {
-        assertThrows<NotImplementedError> {
-            controller.invalidateDebtPosition(correlationId, orgFiscalCode, "IUPD-2024-XYZ-001")
-        }
     }
 }

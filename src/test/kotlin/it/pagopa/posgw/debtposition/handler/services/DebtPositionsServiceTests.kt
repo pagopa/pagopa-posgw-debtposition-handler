@@ -42,12 +42,11 @@ class DebtPositionsServiceTests {
             DebtPositionsService(gpdClient, noticeNumberGeneratorService, noticeNumberProperties)
     }
 
+    private val withProvidedIuv = NavWithProvidedIuvDto(iuv = "02000100000012345")
+    private val withoutProvidedIuv = NavWithoutProvidedIuvDto()
+
     private fun request(
-        navGenerationMode: InstallmentDetailDto.NavGenerationMode,
-        navGenerationDetails: InstallmentDetailNavGenerationDetailsDto =
-            if (navGenerationMode == InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV)
-                NavWithProvidedIuvDto(type = navGenerationMode.value, iuv = "02000100000012345")
-            else NavWithoutProvidedIuvDto(type = navGenerationMode.value)
+        navGenerationDetails: InstallmentDetailNavGenerationDetailsDto = withProvidedIuv
     ) =
         DebtPositionRequestDto(
             companyName = "Comune di Fantasia",
@@ -75,7 +74,6 @@ class DebtPositionsServiceTests {
                                         remittanceInformation = "/RFB/0200/TXT/Causale 2",
                                         iban = "IT0000000000000000000001",
                                         category = "9/0101100SP/")),
-                            navGenerationMode = navGenerationMode,
                             navGenerationDetails = navGenerationDetails,
                             description = "Test Payment Description",
                             dueDate = OffsetDateTime.now())))
@@ -118,13 +116,7 @@ class DebtPositionsServiceTests {
         gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
 
         StepVerifier.create(
-                service.createDebtPosition(
-                    organizationFiscalCode,
-                    request(
-                        navGenerationMode =
-                            InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV),
-                    true,
-                    requestId))
+                service.createDebtPosition(organizationFiscalCode, request(), true, requestId))
             .expectNext(
                 DebtPositionResponseDto(
                     creditorInstitutionFiscalCode = organizationFiscalCode,
@@ -148,10 +140,7 @@ class DebtPositionsServiceTests {
 
         StepVerifier.create(
                 service.createDebtPosition(
-                    organizationFiscalCode,
-                    request(navGenerationMode = InstallmentDetailDto.NavGenerationMode.TO_CREATE),
-                    true,
-                    requestId))
+                    organizationFiscalCode, request(withoutProvidedIuv), true, requestId))
             .expectNext(
                 DebtPositionResponseDto(
                     creditorInstitutionFiscalCode = organizationFiscalCode,
@@ -171,13 +160,7 @@ class DebtPositionsServiceTests {
     fun `Should map the request to the GPD payload`() {
         gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
 
-        service
-            .createDebtPosition(
-                organizationFiscalCode,
-                request(InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV),
-                false,
-                requestId)
-            .block()
+        service.createDebtPosition(organizationFiscalCode, request(), false, requestId).block()
 
         val position = capturePositionSentToGpd(false)
         val installment = position.paymentOption[0].installments[0]
@@ -192,11 +175,7 @@ class DebtPositionsServiceTests {
         gpdReturns(null)
 
         StepVerifier.create(
-                service.createDebtPosition(
-                    organizationFiscalCode,
-                    request(InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV),
-                    true,
-                    requestId))
+                service.createDebtPosition(organizationFiscalCode, request(), true, requestId))
             .expectNextMatches { it.status == null && it.noticeNumber == "302000100000012345" }
             .verifyComplete()
     }
@@ -212,10 +191,7 @@ class DebtPositionsServiceTests {
 
         StepVerifier.create(
                 service.createDebtPosition(
-                    organizationFiscalCode,
-                    request(InstallmentDetailDto.NavGenerationMode.TO_CREATE),
-                    true,
-                    requestId))
+                    organizationFiscalCode, request(withoutProvidedIuv), true, requestId))
             .expectError(AppException::class.java)
             .verify()
 
@@ -234,11 +210,7 @@ class DebtPositionsServiceTests {
             .willReturn(Mono.error(gpdError))
 
         StepVerifier.create(
-                service.createDebtPosition(
-                    organizationFiscalCode,
-                    request(InstallmentDetailDto.NavGenerationMode.TO_CREATE_PROVIDED_IUV),
-                    true,
-                    requestId))
+                service.createDebtPosition(organizationFiscalCode, request(), true, requestId))
             .expectErrorMatches { it === gpdError }
             .verify()
     }
