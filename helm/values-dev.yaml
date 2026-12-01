@@ -81,7 +81,7 @@ microservice-chart:
     OTEL_METRICS_EXPORTER: otlp
     OTEL_LOGS_EXPORTER: none
     OTEL_TRACES_SAMPLER: "always_on"
-    GPD_URI: "https://api.uat.platform.pagopa.it/pos-integration-gpd/api/v3" # temporary: GPD DEV authorizer returns 403
+    GPD_URI: "https://api.uat.platform.pagopa.it/pos-integration-gpd/api/v3"
     GPD_TIMEOUT: "15000"
     GPD_CONNECTION_TIMEOUT: "1000"
     REDIS_PORT: "10000"
@@ -89,7 +89,7 @@ microservice-chart:
     REDIS_SSL_ENABLED: "true"
     REDIS_CONNECTION_TIMEOUT: "2000ms"
   envSecret:
-    GPD_API_KEY: gpd-uat-api-key
+    GPD_API_KEY: gpd-api-key
     REDIS_HOST: redis-posgw-hostname
     REDIS_PASSWORD: redis-posgw-access-key
   keyvault:
