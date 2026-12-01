@@ -9,7 +9,7 @@ import it.pagopa.generated.posgw.debtposition.handler.model.*
 import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
-import java.time.OffsetDateTime
+import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -46,7 +46,8 @@ class DebtPositionsServiceTests {
     private val withoutProvidedIuv = NavWithoutProvidedIuvDto()
 
     private fun request(
-        navGenerationDetails: InstallmentDetailNavGenerationDetailsDto = withProvidedIuv
+        navGenerationDetails: InstallmentDetailNavGenerationDetailsDto = withProvidedIuv,
+        dueDate: LocalDateTime = LocalDateTime.now()
     ) =
         DebtPositionRequestDto(
             companyName = "Comune di Fantasia",
@@ -76,7 +77,7 @@ class DebtPositionsServiceTests {
                                         category = "9/0101100SP/")),
                             navGenerationDetails = navGenerationDetails,
                             description = "Test Payment Description",
-                            dueDate = OffsetDateTime.now())))
+                            dueDate = dueDate)))
 
     // Mockito matchers return null, which Kotlin rejects for non-null parameters
     private fun anyPosition(): PaymentPositionModelV3Dto {

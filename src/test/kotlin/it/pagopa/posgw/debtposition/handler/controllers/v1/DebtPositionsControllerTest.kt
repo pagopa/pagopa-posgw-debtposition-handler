@@ -6,7 +6,7 @@ import it.pagopa.generated.posgw.debtposition.handler.model.*
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
 import it.pagopa.posgw.debtposition.handler.exceptionhandler.ExceptionHandler
 import it.pagopa.posgw.debtposition.handler.services.DebtPositionsService
-import java.time.OffsetDateTime
+import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
@@ -55,7 +55,7 @@ class DebtPositionsControllerTest {
                 transferList = listOf(transferItem),
                 description = "Test Payment Description",
                 navGenerationDetails = NavWithoutProvidedIuvDto(),
-                dueDate = OffsetDateTime.now())
+                dueDate = LocalDateTime.now())
 
         return DebtPositionRequestDto(
             companyName = "Comune di Fantasia",
@@ -83,7 +83,7 @@ class DebtPositionsControllerTest {
                 transferList = listOf(transferItem),
                 description = "Test Payment Description",
                 navGenerationDetails = NavWithProvidedIuvDto(iuv = "02000100000012345"),
-                dueDate = OffsetDateTime.now())
+                dueDate = LocalDateTime.now())
 
         return DebtPositionRequestDto(
             companyName = "Comune di Fantasia",

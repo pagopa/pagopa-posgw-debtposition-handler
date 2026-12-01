@@ -193,6 +193,7 @@ tasks.register<org.openapitools.generator.gradle.plugin.tasks.GenerateTask>(
       "useOneOfInterfaces" to "true",
     )
   )
+  typeMappings.set(mapOf("DateTime" to "java.time.LocalDateTime"))
 }
 
 tasks.register<GenerateTask>("GPD-api") {
@@ -218,7 +219,7 @@ tasks.register<GenerateTask>("GPD-api") {
       "useJackson3" to "true",
       "openApiNullable" to "false",
       "useJakartaEe" to "true",
-      "dateLibrary" to "java8",
+      "dateLibrary" to "java8-localdatetime",
       "reactive" to "true",
       "hideGenerationTimestamp" to "true",
       "enumPropertyNaming" to "MACRO_CASE",
