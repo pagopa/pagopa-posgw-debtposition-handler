@@ -1,9 +1,6 @@
 package it.pagopa.posgw.debtposition.handler.mapper
 
-import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionRequestDto
-import it.pagopa.generated.posgw.debtposition.handler.model.DebtorDto
-import it.pagopa.generated.posgw.debtposition.handler.model.InstallmentDetailDto
-import it.pagopa.generated.posgw.debtposition.handler.model.TransferItemDto
+import it.pagopa.generated.posgw.debtposition.handler.model.*
 import it.pagopa.generated.posgw.gpd.model.*
 
 /**
@@ -47,7 +44,14 @@ private fun InstallmentDetailDto.toGpdInstallment(
     val totalAmount = this.transferList.sumOf { it.amount }
 
     return InstallmentModelDto()
-        .iuv(this.navGenerationDetails?.iuv ?: nav.substring(1))
+        .iuv(
+            this.navGenerationDetails.let {
+                if (it is NavWithProvidedIuvDto) {
+                    it.iuv
+                } else {
+                    nav.substring(1)
+                }
+            })
         .nav(nav)
         .amount(totalAmount)
         .description(this.description)
