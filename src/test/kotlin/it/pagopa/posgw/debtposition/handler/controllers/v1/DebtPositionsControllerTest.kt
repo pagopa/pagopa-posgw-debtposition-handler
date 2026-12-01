@@ -1,9 +1,8 @@
-package it.pagopa.posgw.debtposition.handler.controllers
+package it.pagopa.posgw.debtposition.handler.controllers.v1
 
 import it.gov.pagopa.noticenumber.exception.AppErrorCodeMessageEnum
 import it.gov.pagopa.noticenumber.exception.AppException
 import it.pagopa.generated.posgw.debtposition.handler.model.*
-import it.pagopa.posgw.debtposition.handler.controllers.v1.DebtPositionsController
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
 import it.pagopa.posgw.debtposition.handler.exceptionhandler.ExceptionHandler
 import it.pagopa.posgw.debtposition.handler.services.DebtPositionsService
@@ -15,9 +14,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers.*
-import org.mockito.BDDMockito.given
-import org.mockito.Mockito.*
+import org.mockito.ArgumentMatchers
+import org.mockito.BDDMockito
+import org.mockito.Mockito
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.web.reactive.server.WebTestClient
@@ -25,7 +24,7 @@ import reactor.core.publisher.Mono
 
 class DebtPositionsControllerTest {
 
-    private val serviceMock: DebtPositionsService = mock(DebtPositionsService::class.java)
+    private val serviceMock: DebtPositionsService = Mockito.mock(DebtPositionsService::class.java)
     private lateinit var controller: DebtPositionsController
     private lateinit var webTestClient: WebTestClient
 
@@ -105,19 +104,24 @@ class DebtPositionsControllerTest {
 
     // Mockito matchers return null, which Kotlin rejects for non-null parameters
     private fun anyRequest(): DebtPositionRequestDto {
-        any(DebtPositionRequestDto::class.java)
+        ArgumentMatchers.any(DebtPositionRequestDto::class.java)
         return buildSampleDebtPositionRequestDtoWithoutIuv()
     }
 
     private fun eqNonNull(value: String): String {
-        eq(value)
+        ArgumentMatchers.eq(value)
         return value
     }
 
     private fun serviceReturns(
         result: Mono<DebtPositionResponseDto>,
     ) {
-        given(serviceMock.createDebtPosition(anyString(), anyRequest(), any(), any()))
+        BDDMockito.given(
+                serviceMock.createDebtPosition(
+                    ArgumentMatchers.anyString(),
+                    anyRequest(),
+                    ArgumentMatchers.any(),
+                    ArgumentMatchers.any()))
             .willReturn(result)
     }
 
@@ -222,12 +226,12 @@ class DebtPositionsControllerTest {
         postCreate(body = body).expectStatus().isOk
 
         val requestCaptor = ArgumentCaptor.forClass(DebtPositionRequestDto::class.java)
-        verify(serviceMock)
+        Mockito.verify(serviceMock)
             .createDebtPosition(
                 eqNonNull(orgFiscalCode),
                 requestCaptor.capture() ?: body,
-                eq(true),
-                eq(correlationId.toString()))
+                ArgumentMatchers.eq(true),
+                ArgumentMatchers.eq(correlationId.toString()))
         assertEquals("IUPD-2024-XYZ-001", requestCaptor.value.iupd)
     }
 
@@ -239,12 +243,12 @@ class DebtPositionsControllerTest {
         postCreate(body = body).expectStatus().isOk
 
         val requestCaptor = ArgumentCaptor.forClass(DebtPositionRequestDto::class.java)
-        verify(serviceMock)
+        Mockito.verify(serviceMock)
             .createDebtPosition(
                 eqNonNull(orgFiscalCode),
                 requestCaptor.capture() ?: body,
-                eq(true),
-                eq(correlationId.toString()))
+                ArgumentMatchers.eq(true),
+                ArgumentMatchers.eq(correlationId.toString()))
         assertEquals("IUPD-2024-XYZ-001", requestCaptor.value.iupd)
     }
 
@@ -304,7 +308,12 @@ class DebtPositionsControllerTest {
         val body = buildSampleDebtPositionRequestDtoWithoutIuv()
         postCreate(correlationHeader = null, body = body).expectStatus().isBadRequest
 
-        verify(serviceMock, never()).createDebtPosition(anyString(), anyRequest(), any(), any())
+        Mockito.verify(serviceMock, Mockito.never())
+            .createDebtPosition(
+                ArgumentMatchers.anyString(),
+                anyRequest(),
+                ArgumentMatchers.any(),
+                ArgumentMatchers.any())
     }
 
     @Test
@@ -355,12 +364,12 @@ class DebtPositionsControllerTest {
         postCreate(body = body).expectStatus().isOk
 
         val captor = ArgumentCaptor.forClass(DebtPositionRequestDto::class.java)
-        verify(serviceMock)
+        Mockito.verify(serviceMock)
             .createDebtPosition(
                 eqNonNull(orgFiscalCode),
                 captor.capture() ?: buildSampleDebtPositionRequestDtoWithoutIuv(),
-                any(),
-                any())
+                ArgumentMatchers.any(),
+                ArgumentMatchers.any())
         return captor.value.paymentOption.installment.navGenerationDetails
     }
 
@@ -401,6 +410,11 @@ class DebtPositionsControllerTest {
             postCreate(body = rawBody("TO_CREATE_PROVIDED_IUV", it)).expectStatus().isBadRequest
         }
 
-        verify(serviceMock, never()).createDebtPosition(anyString(), anyRequest(), any(), any())
+        Mockito.verify(serviceMock, Mockito.never())
+            .createDebtPosition(
+                ArgumentMatchers.anyString(),
+                anyRequest(),
+                ArgumentMatchers.any(),
+                ArgumentMatchers.any())
     }
 }
