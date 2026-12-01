@@ -3,6 +3,7 @@ package it.pagopa.posgw.debtposition.handler.controllers
 import it.gov.pagopa.noticenumber.exception.AppErrorCodeMessageEnum
 import it.gov.pagopa.noticenumber.exception.AppException
 import it.pagopa.generated.posgw.debtposition.handler.model.*
+import it.pagopa.posgw.debtposition.handler.controllers.v1.DebtPositionsController
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
 import it.pagopa.posgw.debtposition.handler.exceptionhandler.ExceptionHandler
 import it.pagopa.posgw.debtposition.handler.services.DebtPositionsService
