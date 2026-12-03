@@ -162,7 +162,7 @@ npx newman run api-tests/deploy/debtposition-handler-dev.tests.json \
   --env-var API_SUBSCRIPTION_KEY=<APIM subscription key>
 ```
 
-The subscription key is stored in the `debtposition-handler-api-key` secret of the posgw Key Vault.
+The subscription key is stored in the `debtposition-handler-apim-subscription-key` secret of the posgw Key Vault.
 Each successful run creates two real debt positions on GPD UAT, called by the DEV service (with and without a provided IUV) and then invalidates them.
 
 ### Pos-gateway Common Library
