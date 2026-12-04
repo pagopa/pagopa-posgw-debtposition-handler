@@ -1,17 +1,24 @@
 package it.pagopa.posgw.debtposition.handler.client
 
-import com.sun.net.httpserver.HttpServer
 import io.netty.handler.timeout.ReadTimeoutException
+import it.pagopa.generated.posgw.debtposition.handler.model.DebtPositionRequestDto
+import it.pagopa.generated.posgw.debtposition.handler.model.DebtorDto
+import it.pagopa.generated.posgw.debtposition.handler.model.InstallmentDetailDto
+import it.pagopa.generated.posgw.debtposition.handler.model.NavWithProvidedIuvDto
+import it.pagopa.generated.posgw.debtposition.handler.model.PaymentOptionDto
+import it.pagopa.generated.posgw.debtposition.handler.model.TransferItemDto
 import it.pagopa.generated.posgw.gpd.api.DebtPositionActionsAPIApi
 import it.pagopa.generated.posgw.gpd.api.DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi
 import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient.Companion.Operation
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
 import it.pagopa.posgw.debtposition.handler.gpdPosition
-import java.net.InetSocketAddress
+import it.pagopa.posgw.debtposition.handler.mapper.toPaymentPosition
 import java.net.URI
-import java.util.concurrent.atomic.AtomicReference
+import java.time.LocalDateTime
 import kotlin.test.assertEquals
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -30,6 +37,7 @@ import org.springframework.web.reactive.function.client.WebClientRequestExceptio
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
+import tools.jackson.databind.json.JsonMapper
 
 @SpringBootTest
 @TestPropertySource(locations = ["classpath:application.test.properties"])
@@ -41,6 +49,7 @@ class GpdClientTest {
     val gpdClient: GpdClient = GpdClient(gpdInvalidateClient, gpdCreateClient)
 
     @Value("\${gpd.apiKey}") lateinit var apiKey: String
+    @Value("\${gpd.uri}") lateinit var gpdUri: String
     @Autowired lateinit var realGpdInvalidateClient: DebtPositionActionsAPIApi
     @Autowired
     lateinit var realGpdCreateClient: DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi
@@ -159,7 +168,7 @@ class GpdClientTest {
                 WebClientRequestException(
                     ReadTimeoutException.INSTANCE,
                     HttpMethod.POST,
-                    URI.create("http://localhost:3002"),
+                    URI.create(gpdUri),
                     HttpHeaders.EMPTY))
             .expectGpdError(
                 HttpStatus.BAD_GATEWAY,
@@ -218,7 +227,7 @@ class GpdClientTest {
                 WebClientRequestException(
                     ReadTimeoutException.INSTANCE,
                     HttpMethod.POST,
-                    URI.create("http://localhost:3002"),
+                    URI.create(gpdUri),
                     HttpHeaders.EMPTY))
             .expectGpdError(
                 HttpStatus.BAD_GATEWAY,
@@ -241,31 +250,102 @@ class GpdClientTest {
 
     @Test
     fun `Should inject api key header when making request to GPD service`() {
-        val receivedHeader = AtomicReference<String?>()
-        val server = HttpServer.create(InetSocketAddress("localhost", 3002), 0)
-        server.createContext("/") { exchange ->
-            receivedHeader.set(exchange.requestHeaders.getFirst("Ocp-Apim-Subscription-Key"))
-            val body =
-                """{"iupd":"test-iupd","companyName":"test-company","paymentOption":[]}"""
-                    .toByteArray()
-            exchange.responseHeaders.add("Content-Type", "application/json")
-            exchange.sendResponseHeaders(200, body.size.toLong())
-            exchange.responseBody.use { it.write(body) }
-        }
-        server.start()
+        val server = MockWebServer()
+        server.start(URI.create(gpdUri).port)
+        server.enqueue(
+            MockResponse.Builder()
+                .addHeader("Content-Type", "application/json")
+                .body("""{"iupd":"test-iupd","companyName":"test","paymentOption":[]}""")
+                .build())
+        val realClient = GpdClient(realGpdInvalidateClient, realGpdCreateClient)
 
-        try {
-            val realClient = GpdClient(realGpdInvalidateClient, realGpdCreateClient)
+        StepVerifier.create(
+                realClient.invalidateDebtPosition(
+                    "test-fiscalcode", "test-iupd", "test-request-id"))
+            .expectNextMatches { it.iupd == "test-iupd" }
+            .verifyComplete()
 
-            StepVerifier.create(
-                    realClient.invalidateDebtPosition(
-                        "test-fiscalcode", "test-iupd", "test-request-id"))
-                .expectNextMatches { it.iupd == "test-iupd" }
-                .verifyComplete()
+        assertEquals(apiKey, server.takeRequest().headers["Ocp-Apim-Subscription-Key"])
+        server.close()
+    }
 
-            assertEquals(apiKey, receivedHeader.get())
-        } finally {
-            server.stop(0)
-        }
+    @Test
+    fun `Should send the expected JSON to GPD and parse the response`() {
+        val server = MockWebServer()
+        server.start(URI.create(gpdUri).port)
+        server.enqueue(
+            MockResponse.Builder()
+                .code(201)
+                .addHeader("Content-Type", "application/json")
+                .body(GPD_RESPONSE)
+                .build())
+        val position = debtPositionRequest().toPaymentPosition("12345678901", NAV)
+        val realClient = GpdClient(realGpdInvalidateClient, realGpdCreateClient)
+
+        val response =
+            realClient
+                .createDebtPosition("12345678901", position, true, "test-request-id")
+                .block()!!
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/organizations/12345678901/debtpositions", request.url.encodedPath)
+        assertEquals("toPublish=true", request.url.query)
+
+        val sent = json.readTree(request.body!!.utf8())
+        val installment = "/paymentOption/0/installments/0"
+        assertEquals("IUPD-1", sent.at("/iupd").asString())
+        assertEquals(NAV, sent.at("$installment/nav").asString())
+        assertEquals(1500L, sent.at("$installment/amount").asLong())
+        assertEquals("1", sent.at("$installment/transfer/0/idTransfer").asString())
+        assertEquals("2", sent.at("$installment/transfer/1/idTransfer").asString())
+        assertEquals("k1", sent.at("$installment/installmentMetadata/0/key").asString())
+        assertEquals("v1", sent.at("$installment/installmentMetadata/0/value").asString())
+
+        val responseInstallment = response.paymentOption[0].installments[0]
+        assertEquals(PaymentPositionModelV3Dto.Status.VALID, response.status)
+        assertEquals(NAV, responseInstallment.nav)
+        assertEquals(LocalDateTime.of(2026, 12, 31, 23, 59, 59), responseInstallment.dueDate)
+        assertEquals("1", responseInstallment.transfer!![0].idTransfer.value)
+        assertEquals("k1", responseInstallment.installmentMetadata!!.single().key)
+        server.close()
+    }
+
+    private val json = JsonMapper()
+
+    private fun debtPositionRequest() =
+        DebtPositionRequestDto(
+            companyName = "Comune di Fantasia",
+            iupd = "IUPD-1",
+            officeName = "Ufficio Anagrafe",
+            switchToExpired = true,
+            debtor = DebtorDto(DebtorDto.Type.F, "ROSMRI87A04H501K", "Mario Rossi"),
+            paymentOption =
+                PaymentOptionDto(
+                    InstallmentDetailDto(
+                        transferList =
+                            listOf(
+                                TransferItemDto(1000L, "causale 1", "IT01", "9/0101100SP/"),
+                                TransferItemDto(500L, "causale 2", "IT02", "9/0101100SP/")),
+                        navGenerationDetails = NavWithProvidedIuvDto(iuv = NAV.substring(1)),
+                        description = "Test",
+                        dueDate = LocalDateTime.of(2026, 12, 31, 23, 59, 59),
+                        installmentMetadata = mapOf("k1" to "v1"))))
+
+    private companion object {
+        const val NAV = "302000100000012345"
+
+        val GPD_RESPONSE =
+            """
+            {"iupd": "IUPD-1", "companyName": "Comune di Fantasia", "status": "VALID",
+             "paymentOption": [{
+               "debtor": {"type": "F", "fiscalCode": "ROSMRI87A04H501K", "fullName": "Mario Rossi"},
+               "installments": [{
+                 "iuv": "02000100000012345", "nav": "$NAV", "amount": 1500,
+                 "description": "Test", "dueDate": "2026-12-31T23:59:59",
+                 "transfer": [{"idTransfer": "1", "amount": 1000, "remittanceInformation": "causale 1",
+                               "category": "9/0101100SP/"}],
+                 "installmentMetadata": [{"key": "k1", "value": "v1"}]}]}]}
+            """
     }
 }

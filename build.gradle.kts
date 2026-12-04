@@ -50,6 +50,7 @@ object Deps {
 val posgwCommonVersion = "1.3.2"
 // Notice Number(NAV) Generator library version
 val noticeNumberGeneratorVersion = "1.0.1"
+val okhttpVersion = "5.5.1"
 
 dependencies {
   // Open telemetry instrumentation
@@ -96,6 +97,7 @@ dependencies {
   testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
   testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
   testImplementation("it.pagopa:pagopa-posgw-common:$posgwCommonVersion:tests")
+  testImplementation("com.squareup.okhttp3:mockwebserver3:${okhttpVersion}")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
