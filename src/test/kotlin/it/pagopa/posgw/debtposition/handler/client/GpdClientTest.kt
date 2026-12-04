@@ -2,11 +2,12 @@ package it.pagopa.posgw.debtposition.handler.client
 
 import com.sun.net.httpserver.HttpServer
 import io.netty.handler.timeout.ReadTimeoutException
-import it.pagopa.generated.posgw.gpd.api.DebtPositionActionsApiApi
-import it.pagopa.generated.posgw.gpd.api.DebtPositionsApiInstallmentsAndPaymentOptionsManagerApi
+import it.pagopa.generated.posgw.gpd.api.DebtPositionActionsAPIApi
+import it.pagopa.generated.posgw.gpd.api.DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi
 import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient.Companion.Operation
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
+import it.pagopa.posgw.debtposition.handler.gpdPosition
 import java.net.InetSocketAddress
 import java.net.URI
 import java.util.concurrent.atomic.AtomicReference
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.BDDMockito.given
 import org.mockito.Mockito.mock
 import org.springframework.beans.factory.annotation.Autowired
@@ -33,20 +35,19 @@ import reactor.test.StepVerifier
 @TestPropertySource(locations = ["classpath:application.test.properties"])
 class GpdClientTest {
 
-    val gpdInvalidateClient: DebtPositionActionsApiApi = mock()
-    val gpdCreateClient: DebtPositionsApiInstallmentsAndPaymentOptionsManagerApi = mock()
+    val gpdInvalidateClient: DebtPositionActionsAPIApi = mock()
+    val gpdCreateClient: DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi = mock()
 
     val gpdClient: GpdClient = GpdClient(gpdInvalidateClient, gpdCreateClient)
 
     @Value("\${gpd.apiKey}") lateinit var apiKey: String
-    @Autowired lateinit var realGpdInvalidateClient: DebtPositionActionsApiApi
+    @Autowired lateinit var realGpdInvalidateClient: DebtPositionActionsAPIApi
     @Autowired
-    lateinit var realGpdCreateClient: DebtPositionsApiInstallmentsAndPaymentOptionsManagerApi
+    lateinit var realGpdCreateClient: DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi
 
     @Test
     fun `Should create a debt position successfully`() {
-        val paymentPosition = PaymentPositionModelV3Dto()
-        paymentPosition.iupd = "test-iupd"
+        val paymentPosition = gpdPosition()
 
         given(
                 gpdCreateClient.createPosition(
@@ -62,8 +63,7 @@ class GpdClientTest {
 
     @Test
     fun `Should invalidate a debt position successfully`() {
-        val paymentPosition = PaymentPositionModelV3Dto()
-        paymentPosition.iupd = "test-iupd"
+        val paymentPosition = gpdPosition()
 
         given(
                 gpdInvalidateClient.invalidatePosition(
@@ -83,17 +83,22 @@ class GpdClientTest {
     private fun createFailsWith(
         error: Throwable
     ): StepVerifier.FirstStep<PaymentPositionModelV3Dto> {
-        given(gpdCreateClient.createPosition(any(), any(), any(), any()))
+        given(gpdCreateClient.createPosition(anyString(), anyPosition(), any(), any()))
             .willReturn(Mono.error(error))
         return StepVerifier.create(
-            gpdClient.createDebtPosition(
-                "test-fiscalcode", PaymentPositionModelV3Dto(), true, "test-request-id"))
+            gpdClient.createDebtPosition("test-fiscalcode", gpdPosition(), true, "test-request-id"))
+    }
+
+    // Mockito matchers return null, which Kotlin rejects for non-null parameters
+    private fun anyPosition(): PaymentPositionModelV3Dto {
+        any(PaymentPositionModelV3Dto::class.java)
+        return gpdPosition()
     }
 
     private fun invalidateFailsWith(
         error: Throwable
     ): StepVerifier.FirstStep<PaymentPositionModelV3Dto> {
-        given(gpdInvalidateClient.invalidatePosition(any(), any(), any()))
+        given(gpdInvalidateClient.invalidatePosition(anyString(), anyString(), any()))
             .willReturn(Mono.error(error))
         return StepVerifier.create(
             gpdClient.invalidateDebtPosition("test-fiscalcode", "test-iupd", "test-request-id"))
@@ -240,7 +245,9 @@ class GpdClientTest {
         val server = HttpServer.create(InetSocketAddress("localhost", 3002), 0)
         server.createContext("/") { exchange ->
             receivedHeader.set(exchange.requestHeaders.getFirst("Ocp-Apim-Subscription-Key"))
-            val body = """{"iupd":"test-iupd"}""".toByteArray()
+            val body =
+                """{"iupd":"test-iupd","companyName":"test-company","paymentOption":[]}"""
+                    .toByteArray()
             exchange.responseHeaders.add("Content-Type", "application/json")
             exchange.sendResponseHeaders(200, body.size.toLong())
             exchange.responseBody.use { it.write(body) }

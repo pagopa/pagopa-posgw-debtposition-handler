@@ -9,8 +9,7 @@ import it.pagopa.generated.posgw.debtposition.handler.model.*
 import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
-import java.time.LocalDateTime
-import kotlin.test.assertEquals
+import it.pagopa.posgw.debtposition.handler.gpdPosition
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentCaptor
@@ -20,6 +19,8 @@ import org.mockito.Mockito.*
 import org.springframework.http.HttpStatus
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
+import java.time.LocalDateTime
+import kotlin.test.assertEquals
 
 class DebtPositionsServiceTests {
 
@@ -58,7 +59,8 @@ class DebtPositionsServiceTests {
                 DebtorDto(
                     type = DebtorDto.Type.F,
                     fiscalCode = "ROSMRI87A04H501K",
-                    fullName = "Mario Rossi"),
+                    fullName = "Mario Rossi"
+                ),
             paymentOption =
                 PaymentOptionDto(
                     installment =
@@ -69,20 +71,26 @@ class DebtPositionsServiceTests {
                                         amount = 1000L,
                                         remittanceInformation = "/RFB/0200/TXT/Causale",
                                         iban = "IT0000000000000000000000000",
-                                        category = "9/0101100SP/"),
+                                        category = "9/0101100SP/"
+                                    ),
                                     TransferItemDto(
                                         amount = 500L,
                                         remittanceInformation = "/RFB/0200/TXT/Causale 2",
                                         iban = "IT0000000000000000000001",
-                                        category = "9/0101100SP/")),
+                                        category = "9/0101100SP/"
+                                    )
+                                ),
                             navGenerationDetails = navGenerationDetails,
                             description = "Test Payment Description",
-                            dueDate = dueDate)))
+                            dueDate = dueDate
+                        )
+                )
+        )
 
     // Mockito matchers return null, which Kotlin rejects for non-null parameters
     private fun anyPosition(): PaymentPositionModelV3Dto {
         any(PaymentPositionModelV3Dto::class.java)
-        return PaymentPositionModelV3Dto()
+        return gpdPosition()
     }
 
     private fun eqNonNull(value: String): String {
@@ -90,13 +98,8 @@ class DebtPositionsServiceTests {
         return value
     }
 
-    private fun gpdReturns(status: PaymentPositionModelV3Dto.StatusEnum?) {
-        val created = PaymentPositionModelV3Dto().iupd("IUPD-2024-XYZ-001")
-        // status is read-only in the generated model, since GPD is the one that assigns it
-        PaymentPositionModelV3Dto::class.java.getDeclaredField("status").apply {
-            isAccessible = true
-            set(created, status)
-        }
+    private fun gpdReturns(status: PaymentPositionModelV3Dto.Status?) {
+        val created = gpdPosition(iupd = "IUPD-2024-XYZ-001", status = status)
         given(gpdClient.createDebtPosition(anyString(), anyPosition(), any(), any()))
             .willReturn(Mono.just(created))
     }
@@ -106,25 +109,29 @@ class DebtPositionsServiceTests {
         verify(gpdClient)
             .createDebtPosition(
                 eqNonNull(organizationFiscalCode),
-                captor.capture() ?: PaymentPositionModelV3Dto(),
+                captor.capture() ?: gpdPosition(),
                 eq(toPublish),
-                eq(requestId))
+                eq(requestId)
+            )
         return captor.value
     }
 
     @Test
     fun `Should build the notice number from the provided IUV without generating one`() {
-        gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
+        gpdReturns(PaymentPositionModelV3Dto.Status.VALID)
 
         StepVerifier.create(
-                service.createDebtPosition(organizationFiscalCode, request(), true, requestId))
+            service.createDebtPosition(organizationFiscalCode, request(), true, requestId)
+        )
             .expectNext(
                 DebtPositionResponseDto(
                     creditorInstitutionFiscalCode = organizationFiscalCode,
                     noticeNumber = "302000100000012345",
                     iuv = "02000100000012345",
                     iupd = "IUPD-2024-XYZ-001",
-                    status = DebtPositionResponseDto.Status.VALID))
+                    status = DebtPositionResponseDto.Status.VALID
+                )
+            )
             .verifyComplete()
 
         verify(noticeNumberGeneratorService, never()).generateNoticeNumber(anyString())
@@ -137,18 +144,22 @@ class DebtPositionsServiceTests {
     fun `Should generate the notice number when the IUV is not provided`() {
         given(noticeNumberGeneratorService.generateNoticeNumber(organizationFiscalCode))
             .willReturn(NoticeNumberGenerationResponse("399999999999999999"))
-        gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
+        gpdReturns(PaymentPositionModelV3Dto.Status.VALID)
 
         StepVerifier.create(
-                service.createDebtPosition(
-                    organizationFiscalCode, request(withoutProvidedIuv), true, requestId))
+            service.createDebtPosition(
+                organizationFiscalCode, request(withoutProvidedIuv), true, requestId
+            )
+        )
             .expectNext(
                 DebtPositionResponseDto(
                     creditorInstitutionFiscalCode = organizationFiscalCode,
                     noticeNumber = "399999999999999999",
                     iuv = "99999999999999999",
                     iupd = "IUPD-2024-XYZ-001",
-                    status = DebtPositionResponseDto.Status.VALID))
+                    status = DebtPositionResponseDto.Status.VALID
+                )
+            )
             .verifyComplete()
 
         verify(noticeNumberGeneratorService).generateNoticeNumber(organizationFiscalCode)
@@ -159,7 +170,7 @@ class DebtPositionsServiceTests {
 
     @Test
     fun `Should map the request to the GPD payload`() {
-        gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
+        gpdReturns(PaymentPositionModelV3Dto.Status.VALID)
 
         service.createDebtPosition(organizationFiscalCode, request(), false, requestId).block()
 
@@ -167,7 +178,7 @@ class DebtPositionsServiceTests {
         val installment = position.paymentOption[0].installments[0]
         assertEquals("IUPD-2024-XYZ-001", position.iupd)
         assertEquals(1500L, installment.amount)
-        assertEquals(2, installment.transfer.size)
+        assertEquals(2, installment.transfer!!.size)
         assertEquals(organizationFiscalCode, installment.transfer[0].organizationFiscalCode)
     }
 
@@ -176,7 +187,8 @@ class DebtPositionsServiceTests {
         gpdReturns(null)
 
         StepVerifier.create(
-                service.createDebtPosition(organizationFiscalCode, request(), true, requestId))
+            service.createDebtPosition(organizationFiscalCode, request(), true, requestId)
+        )
             .expectNextMatches { it.status == null && it.noticeNumber == "302000100000012345" }
             .verifyComplete()
     }
@@ -188,11 +200,15 @@ class DebtPositionsServiceTests {
                 AppException(
                     AppErrorCodeMessageEnum.GENERATION_MAX_RETRIES_REACHED,
                     3,
-                    organizationFiscalCode))
+                    organizationFiscalCode
+                )
+            )
 
         StepVerifier.create(
-                service.createDebtPosition(
-                    organizationFiscalCode, request(withoutProvidedIuv), true, requestId))
+            service.createDebtPosition(
+                organizationFiscalCode, request(withoutProvidedIuv), true, requestId
+            )
+        )
             .expectError(AppException::class.java)
             .verify()
 
@@ -206,12 +222,14 @@ class DebtPositionsServiceTests {
                 description = "GPD failed",
                 httpStatusCode = HttpStatus.BAD_GATEWAY,
                 operation = "CREATE_DEBT_POSITION",
-                organizationFiscalCode = organizationFiscalCode)
+                organizationFiscalCode = organizationFiscalCode
+            )
         given(gpdClient.createDebtPosition(anyString(), anyPosition(), any(), any()))
             .willReturn(Mono.error(gpdError))
 
         StepVerifier.create(
-                service.createDebtPosition(organizationFiscalCode, request(), true, requestId))
+            service.createDebtPosition(organizationFiscalCode, request(), true, requestId)
+        )
             .expectErrorMatches { it === gpdError }
             .verify()
     }

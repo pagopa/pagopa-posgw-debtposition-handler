@@ -16,26 +16,26 @@ fun DebtPositionRequestDto.toPaymentPosition(
     val installment = this.paymentOption.installment
 
     val paymentOption =
-        PaymentOptionModelV3Dto()
-            .description(installment.description)
+        PaymentOptionModelV3Dto(
+            description = installment.description,
             // switchToExpired always true
             // (https://pagopa.atlassian.net/wiki/spaces/I/pages/3316645948/DR+PFM-1+-+Specifiche+integrazione+POS+Gateway+-+GPD#Creazione-one-shot)
-            .switchToExpired(this.switchToExpired)
-            .debtor(debtor.toGpdDebtor())
-            .installments(listOf(installment.toGpdInstallment(organizationFiscalCode, nav)))
+            switchToExpired = this.switchToExpired,
+            debtor = debtor.toGpdDebtor(),
+            installments = listOf(installment.toGpdInstallment(organizationFiscalCode, nav)))
 
-    return PaymentPositionModelV3Dto()
-        .iupd(this.iupd)
-        .companyName(this.companyName)
-        .officeName(this.officeName)
-        .paymentOption(listOf(paymentOption))
+    return PaymentPositionModelV3Dto(
+        iupd = this.iupd,
+        companyName = this.companyName,
+        officeName = this.officeName,
+        paymentOption = listOf(paymentOption))
 }
 
 private fun DebtorDto.toGpdDebtor(): DebtorModelDto =
-    DebtorModelDto()
-        .type(DebtorModelDto.TypeEnum.fromValue(this.type.value))
-        .fiscalCode(this.fiscalCode)
-        .fullName(this.fullName)
+    DebtorModelDto(
+        type = DebtorModelDto.Type.entries.first { it.value == this.type.value },
+        fiscalCode = this.fiscalCode,
+        fullName = this.fullName)
 
 private fun InstallmentDetailDto.toGpdInstallment(
     organizationFiscalCode: String,
@@ -43,24 +43,24 @@ private fun InstallmentDetailDto.toGpdInstallment(
 ): InstallmentModelDto {
     val totalAmount = this.transferList.sumOf { it.amount }
 
-    return InstallmentModelDto()
-        .iuv(
+    return InstallmentModelDto(
+        iuv =
             this.navGenerationDetails.let {
                 if (it is NavWithProvidedIuvDto) {
                     it.iuv
                 } else {
                     nav.substring(1)
                 }
-            })
-        .nav(nav)
-        .amount(totalAmount)
-        .description(this.description)
-        .dueDate(this.dueDate)
-        .transfer(
+            },
+        nav = nav,
+        amount = totalAmount,
+        description = this.description,
+        dueDate = this.dueDate,
+        transfer =
             this.transferList.mapIndexed { index, transfer ->
                 transfer.toGpdTransfer(organizationFiscalCode, index + 1)
-            })
-        .installmentMetadata(toMetadata(this.installmentMetadata))
+            },
+        installmentMetadata = toMetadata(this.installmentMetadata))
 }
 
 // GPD transfer ids are the enum values 1..5, the same upper bound as the request transferList
@@ -68,13 +68,14 @@ private fun TransferItemDto.toGpdTransfer(
     organizationFiscalCode: String,
     transferId: Int
 ): TransferModelDto =
-    TransferModelDto()
-        .idTransfer(TransferModelDto.IdTransferEnum.fromValue(transferId.toString()))
-        .amount(this.amount)
-        .organizationFiscalCode(organizationFiscalCode)
-        .remittanceInformation(this.remittanceInformation)
-        .category(this.category)
-        .iban(this.iban)
+    TransferModelDto(
+        idTransfer =
+            TransferModelDto.IdTransfer.entries.first { it.value == transferId.toString() },
+        amount = this.amount,
+        organizationFiscalCode = organizationFiscalCode,
+        remittanceInformation = this.remittanceInformation,
+        category = this.category,
+        iban = this.iban)
 
 // Metadata is optional: anything that is not a flat map of scalar values is ignored.
 // Returns java.util.LinkedHashSet on purpose: Kotlin's EmptySet breaks Jackson's Kotlin module in
@@ -83,7 +84,7 @@ private fun toMetadata(metadata: Any?): Set<InstallmentMetadataModelDto> =
     (metadata as? Map<*, *>)
         ?.mapNotNull { (key, value) ->
             if (key is String && (value is String || value is Number || value is Boolean)) {
-                InstallmentMetadataModelDto().key(key).value(value.toString())
+                InstallmentMetadataModelDto(key = key, value = value.toString())
             } else {
                 null
             }

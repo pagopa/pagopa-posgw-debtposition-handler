@@ -1,9 +1,8 @@
 package it.pagopa.posgw.debtposition.handler.config
 
 import io.netty.channel.ChannelOption
-import it.pagopa.generated.posgw.gpd.api.DebtPositionActionsApiApi
-import it.pagopa.generated.posgw.gpd.api.DebtPositionsApiInstallmentsAndPaymentOptionsManagerApi
-import it.pagopa.generated.posgw.gpd.client.ApiClient
+import it.pagopa.generated.posgw.gpd.api.DebtPositionActionsAPIApi
+import it.pagopa.generated.posgw.gpd.api.DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi
 import it.pagopa.generated.posgw.gpd.model.DebtorModelDto
 import it.pagopa.generated.posgw.gpd.model.InstallmentMetadataModelDto
 import it.pagopa.generated.posgw.gpd.model.InstallmentModelDto
@@ -62,28 +61,26 @@ class WebClientConfig {
 
     @Bean(name = ["gpdInvalidatePositionWebClient"])
     fun gpdInvalidatePositionClient(
-        apiClient: ApiClient,
-    ) = DebtPositionActionsApiApi(apiClient)
+        webClient: WebClient,
+    ) = DebtPositionActionsAPIApi(webClient)
 
     @Bean(name = ["gpdCreatePositionWebClient"])
     fun gpdCreatePositionClient(
-        apiClient: ApiClient,
-    ) = DebtPositionsApiInstallmentsAndPaymentOptionsManagerApi(apiClient)
+        webClient: WebClient,
+    ) = DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi(webClient)
 
     @Bean
-    fun gpdApiClient(builder: WebClient.Builder, config: GpdClientConfigProperties): ApiClient {
+    fun gpdWebClient(builder: WebClient.Builder, config: GpdClientConfigProperties): WebClient {
         val httpClient =
             HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, config.connectionTimeout)
                 .responseTimeout(Duration.ofMillis(config.readTimeout.toLong()))
                 .resolver { it.ndots(1) }
 
-        val webClient =
-            builder
-                .clientConnector(ReactorClientHttpConnector(httpClient))
-                .defaultHeader("Ocp-Apim-Subscription-Key", config.apiKey)
-                .build()
-
-        return ApiClient(webClient).setBasePath(config.uri)
+        return builder
+            .baseUrl(config.uri)
+            .clientConnector(ReactorClientHttpConnector(httpClient))
+            .defaultHeader("Ocp-Apim-Subscription-Key", config.apiKey)
+            .build()
     }
 }
