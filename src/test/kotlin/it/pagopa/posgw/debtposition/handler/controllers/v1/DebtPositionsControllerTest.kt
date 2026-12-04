@@ -4,10 +4,10 @@ import it.gov.pagopa.noticenumber.exception.AppErrorCodeMessageEnum
 import it.gov.pagopa.noticenumber.exception.AppException
 import it.pagopa.generated.posgw.debtposition.handler.api.DebtPositionsApi
 import it.pagopa.generated.posgw.debtposition.handler.model.*
-import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
 import it.pagopa.posgw.debtposition.handler.exceptionhandler.ExceptionHandler
+import it.pagopa.posgw.debtposition.handler.gpdPosition
 import it.pagopa.posgw.debtposition.handler.services.DebtPositionsService
 import java.time.LocalDateTime
 import java.util.*
@@ -430,7 +430,7 @@ class DebtPositionsControllerTest {
         val orgFiscalCode = "43212938433"
 
         Mockito.`when`(serviceMock.invalidateDebtPosition(any(), any(), any()))
-            .thenReturn(Mono.just(PaymentPositionModelV3Dto()))
+            .thenReturn(Mono.just(gpdPosition()))
 
         webTestClient
             .post()

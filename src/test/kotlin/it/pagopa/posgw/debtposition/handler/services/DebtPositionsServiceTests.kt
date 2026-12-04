@@ -9,6 +9,7 @@ import it.pagopa.generated.posgw.debtposition.handler.model.*
 import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.debtposition.handler.client.GpdClient
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
+import it.pagopa.posgw.debtposition.handler.gpdPosition
 import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -82,7 +83,7 @@ class DebtPositionsServiceTests {
     // Mockito matchers return null, which Kotlin rejects for non-null parameters
     private fun anyPosition(): PaymentPositionModelV3Dto {
         any(PaymentPositionModelV3Dto::class.java)
-        return PaymentPositionModelV3Dto()
+        return gpdPosition()
     }
 
     private fun eqNonNull(value: String): String {
@@ -90,13 +91,8 @@ class DebtPositionsServiceTests {
         return value
     }
 
-    private fun gpdReturns(status: PaymentPositionModelV3Dto.StatusEnum?) {
-        val created = PaymentPositionModelV3Dto().iupd("IUPD-2024-XYZ-001")
-        // status is read-only in the generated model, since GPD is the one that assigns it
-        PaymentPositionModelV3Dto::class.java.getDeclaredField("status").apply {
-            isAccessible = true
-            set(created, status)
-        }
+    private fun gpdReturns(status: PaymentPositionModelV3Dto.Status?) {
+        val created = gpdPosition(iupd = "IUPD-2024-XYZ-001", status = status)
         given(gpdClient.createDebtPosition(anyString(), anyPosition(), any(), any()))
             .willReturn(Mono.just(created))
     }
@@ -106,7 +102,7 @@ class DebtPositionsServiceTests {
         verify(gpdClient)
             .createDebtPosition(
                 eqNonNull(organizationFiscalCode),
-                captor.capture() ?: PaymentPositionModelV3Dto(),
+                captor.capture() ?: gpdPosition(),
                 eq(toPublish),
                 eq(requestId))
         return captor.value
@@ -114,7 +110,7 @@ class DebtPositionsServiceTests {
 
     @Test
     fun `Should build the notice number from the provided IUV without generating one`() {
-        gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
+        gpdReturns(PaymentPositionModelV3Dto.Status.VALID)
 
         StepVerifier.create(
                 service.createDebtPosition(organizationFiscalCode, request(), true, requestId))
@@ -137,7 +133,7 @@ class DebtPositionsServiceTests {
     fun `Should generate the notice number when the IUV is not provided`() {
         given(noticeNumberGeneratorService.generateNoticeNumber(organizationFiscalCode))
             .willReturn(NoticeNumberGenerationResponse("399999999999999999"))
-        gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
+        gpdReturns(PaymentPositionModelV3Dto.Status.VALID)
 
         StepVerifier.create(
                 service.createDebtPosition(
@@ -159,7 +155,7 @@ class DebtPositionsServiceTests {
 
     @Test
     fun `Should map the request to the GPD payload`() {
-        gpdReturns(PaymentPositionModelV3Dto.StatusEnum.VALID)
+        gpdReturns(PaymentPositionModelV3Dto.Status.VALID)
 
         service.createDebtPosition(organizationFiscalCode, request(), false, requestId).block()
 
@@ -167,7 +163,7 @@ class DebtPositionsServiceTests {
         val installment = position.paymentOption[0].installments[0]
         assertEquals("IUPD-2024-XYZ-001", position.iupd)
         assertEquals(1500L, installment.amount)
-        assertEquals(2, installment.transfer.size)
+        assertEquals(2, installment.transfer!!.size)
         assertEquals(organizationFiscalCode, installment.transfer[0].organizationFiscalCode)
     }
 

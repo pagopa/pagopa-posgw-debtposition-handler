@@ -1,7 +1,7 @@
 package it.pagopa.posgw.debtposition.handler.client
 
-import it.pagopa.generated.posgw.gpd.api.DebtPositionActionsApiApi
-import it.pagopa.generated.posgw.gpd.api.DebtPositionsApiInstallmentsAndPaymentOptionsManagerApi
+import it.pagopa.generated.posgw.gpd.api.DebtPositionActionsAPIApi
+import it.pagopa.generated.posgw.gpd.api.DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi
 import it.pagopa.generated.posgw.gpd.model.PaymentPositionModelV3Dto
 import it.pagopa.posgw.common.utils.LogTracingUtils
 import it.pagopa.posgw.debtposition.handler.exception.GpdClientException
@@ -18,10 +18,10 @@ import reactor.core.publisher.Mono
 class GpdClient(
     @Autowired
     @Qualifier("gpdInvalidatePositionWebClient")
-    val gpdInvalidateClient: DebtPositionActionsApiApi,
+    val gpdInvalidateClient: DebtPositionActionsAPIApi,
     @Autowired
     @Qualifier("gpdCreatePositionWebClient")
-    val gpdCreateClient: DebtPositionsApiInstallmentsAndPaymentOptionsManagerApi
+    val gpdCreateClient: DebtPositionsAPIInstallmentsAndPaymentOptionsManagerApi
 ) {
     val logger: Logger = LoggerFactory.getLogger(javaClass.name)
 

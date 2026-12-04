@@ -9,7 +9,7 @@ plugins {
   id("org.graalvm.buildtools.native") version "1.1.1"
   id("com.diffplug.spotless") version "8.9.0"
   id("com.dipien.semantic-version") version "2.0.0" apply false
-  id("org.openapi.generator") version "7.27.0"
+  id("org.openapi.generator") version "7.28.0"
   id("org.sonarqube") version "7.5.0.8588"
   jacoco
 }
@@ -50,6 +50,7 @@ object Deps {
 val posgwCommonVersion = "1.3.2"
 // Notice Number(NAV) Generator library version
 val noticeNumberGeneratorVersion = "1.0.1"
+val okhttpVersion = "5.5.1"
 
 dependencies {
   // Open telemetry instrumentation
@@ -96,6 +97,7 @@ dependencies {
   testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
   testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
   testImplementation("it.pagopa:pagopa-posgw-common:$posgwCommonVersion:tests")
+  testImplementation("com.squareup.okhttp3:mockwebserver3:${okhttpVersion}")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -199,30 +201,28 @@ tasks.register<org.openapitools.generator.gradle.plugin.tasks.GenerateTask>(
 tasks.register<GenerateTask>("GPD-api") {
   description = "Generate GPD API client for POS"
   group = "openapi-generation"
-  generatorName.set("java")
+  generatorName.set("kotlin")
   remoteInputSpec.set(
     "https://raw.githubusercontent.com/pagopa/pagopa-debt-position/refs/tags/1.3.0-1/openapi/openapi_pos_v3.json"
   )
   outputDir.set(layout.buildDirectory.get().dir("generated").asFile.toString())
-  invokerPackage.set("it.pagopa.generated.posgw.gpd.client")
+  packageName.set("it.pagopa.generated.posgw.gpd")
   apiPackage.set("it.pagopa.generated.posgw.gpd.api")
   modelPackage.set("it.pagopa.generated.posgw.gpd.model")
   generateApiDocumentation.set(false)
   generateApiTests.set(false)
   generateModelTests.set(false)
   generateModelDocumentation.set(false)
-  library.set("webclient")
+  library.set("jvm-spring-webclient")
   modelNameSuffix.set("Dto")
   configOptions.set(
     mapOf(
       "useSpringBoot4" to "true",
       "useJackson3" to "true",
-      "openApiNullable" to "false",
-      "useJakartaEe" to "true",
+      "serializationLibrary" to "jackson",
       "dateLibrary" to "java8-localdatetime",
-      "reactive" to "true",
       "hideGenerationTimestamp" to "true",
-      "enumPropertyNaming" to "MACRO_CASE",
+      "enumPropertyNaming" to "UPPERCASE",
     )
   )
 }
