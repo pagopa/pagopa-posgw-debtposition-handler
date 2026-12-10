@@ -47,7 +47,7 @@ object Deps {
 }
 
 // posgw-common library version
-val posgwCommonVersion = "1.3.2"
+val posgwCommonVersion = "1.4.0"
 // Notice Number(NAV) Generator library version
 val noticeNumberGeneratorVersion = "1.0.1"
 
